@@ -1,0 +1,13 @@
+{
+  "name": "onsen-resort",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1",
+    "three": "0.188.0"
+  }
+}

@@ -1,0 +1,5 @@
+// node tools/vendor.mjs：把 three.js 用到的檔案複製到 vendor/three，成品就不需要 node_modules
+import fs from 'node:fs'; import path from 'node:path'; const R = 'node_modules/three', O = 'vendor/three', seen = new Set(); const map = { three: 'build/three.webgpu.js', 'three/webgpu': 'build/three.webgpu.js', 'three/tsl': 'build/three.tsl.js' };
+const res = (s, from) => map[s] || (s.startsWith('three/addons/') ? 'examples/jsm/' + s.slice(13) : s.startsWith('.') && from ? path.posix.join(path.posix.dirname(from), s) : null);
+const walk = f => { if (!f || seen.has(f)) return; seen.add(f); const t = fs.readFileSync(`${R}/${f}`, 'utf8'); fs.mkdirSync(path.dirname(`${O}/${f}`), { recursive: true }); fs.writeFileSync(`${O}/${f}`, t); for (const m of t.matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/g)) walk(res(m[1], f)); };
+for (const f of fs.readdirSync('src')) for (const m of fs.readFileSync('src/' + f, 'utf8').matchAll(/from\s*['"](three[^'"]*)['"]/g)) walk(res(m[1])); fs.copyFileSync(R + '/LICENSE', O + '/LICENSE'); console.log([...seen].join('\n'));

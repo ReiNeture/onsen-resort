@@ -1,0 +1,7 @@
+node_modules/
+tools/pyenv/
+tools/raw/
+*.blend
+*.blend1
+__pycache__/
+.gpu.lock

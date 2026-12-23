@@ -1,0 +1,326 @@
+[
+{
+"name": "genkan_chochin",
+"frame": "main",
+"p": [
+2.13,
+-1.42,
+2.03
+],
+"kind": "chochin",
+"size": 0.25,
+"src": "main"
+},
+{
+"name": "genkan_box",
+"frame": "main",
+"p": [
+-2.1,
+-1.38,
+2.1
+],
+"kind": "hanging",
+"size": 0.18,
+"src": "main"
+},
+{
+"name": "2f_main_1",
+"frame": "main",
+"p": [
+-1.984,
+1.15,
+5.04
+],
+"kind": "window",
+"size": 0.2,
+"src": "main"
+},
+{
+"name": "2f_main_2",
+"frame": "main",
+"p": [
+2.066,
+1.05,
+3.76
+],
+"kind": "window",
+"size": 0.2,
+"src": "main"
+},
+{
+"name": "2f_main_2b",
+"frame": "main",
+"p": [
+2.166,
+1.35,
+5.16
+],
+"kind": "window",
+"size": 0.16,
+"src": "main"
+},
+{
+"name": "2f_main_3",
+"frame": "main",
+"p": [
+4.711,
+1.15,
+5.04
+],
+"kind": "window",
+"size": 0.2,
+"src": "main"
+},
+{
+"name": "2f_main_4",
+"frame": "main",
+"p": [
+8.009,
+1.05,
+3.76
+],
+"kind": "window",
+"size": 0.2,
+"src": "main"
+},
+{
+"name": "2f_main_4b",
+"frame": "main",
+"p": [
+8.109,
+1.35,
+5.16
+],
+"kind": "window",
+"size": 0.16,
+"src": "main"
+},
+{
+"name": "2f_wing_31",
+"frame": "wing",
+"p": [
+1.105,
+1.05,
+0.88
+],
+"kind": "window",
+"size": 0.2,
+"src": "wing"
+},
+{
+"name": "2f_wing_31b",
+"frame": "wing",
+"p": [
+1.205,
+1.35,
+2.42
+],
+"kind": "window",
+"size": 0.16,
+"src": "wing"
+},
+{
+"name": "2f_wing_32",
+"frame": "wing",
+"p": [
+3.893,
+1.15,
+2.3
+],
+"kind": "window",
+"size": 0.2,
+"src": "wing"
+},
+{
+"name": "2f_wing_41",
+"frame": "wing",
+"p": [
+2.064,
+1.15,
+5.13
+],
+"kind": "window",
+"size": 0.2,
+"src": "wing"
+},
+{
+"name": "2f_wing_42",
+"frame": "wing",
+"p": [
+4.549,
+1.05,
+3.76
+],
+"kind": "window",
+"size": 0.2,
+"src": "wing"
+},
+{
+"name": "2f_wing_42b",
+"frame": "wing",
+"p": [
+4.649,
+1.35,
+5.25
+],
+"kind": "window",
+"size": 0.16,
+"src": "wing"
+},
+{
+"name": "andon_counter",
+"frame": "main",
+"p": [
+-2.04,
+3.18,
+1.536
+],
+"kind": "andon",
+"size": 0.09,
+"src": "interior"
+},
+{
+"name": "genkan_ceiling",
+"frame": "main",
+"p": [
+0.0,
+1.15,
+2.5
+],
+"kind": "ceiling",
+"size": 0.17,
+"src": "interior"
+},
+{
+"name": "counter_ceiling",
+"frame": "main",
+"p": [
+-2.45,
+2.1,
+2.45
+],
+"kind": "ceiling",
+"size": 0.14,
+"src": "interior"
+},
+{
+"name": "hall_ceiling",
+"frame": "main",
+"p": [
+1.9,
+3.2,
+2.52
+],
+"kind": "ceiling",
+"size": 0.17,
+"src": "interior"
+},
+{
+"name": "andon_kotatsu",
+"frame": "main",
+"p": [
+3.3,
+0.42,
+0.82
+],
+"kind": "andon",
+"size": 0.12,
+"src": "interior"
+},
+{
+"name": "irori_fire",
+"frame": "main",
+"p": [
+-0.9,
+6.0,
+0.42
+],
+"kind": "irori",
+"size": 0.18,
+"src": "interior"
+},
+{
+"name": "andon_irori",
+"frame": "main",
+"p": [
+-2.95,
+4.42,
+0.835
+],
+"kind": "andon",
+"size": 0.13,
+"src": "interior"
+},
+{
+"name": "irori_ceiling",
+"frame": "main",
+"p": [
+0.95,
+6.75,
+2.36
+],
+"kind": "ceiling",
+"size": 0.16,
+"src": "interior"
+},
+{
+"name": "washitsu_ceiling",
+"frame": "main",
+"p": [
+6.0,
+3.45,
+2.56
+],
+"kind": "ceiling",
+"size": 0.23,
+"src": "interior"
+},
+{
+"name": "andon_washitsu",
+"frame": "main",
+"p": [
+7.82,
+1.92,
+0.85
+],
+"kind": "andon",
+"size": 0.12,
+"src": "interior"
+},
+{
+"name": "andon_washitsu2",
+"frame": "main",
+"p": [
+3.98,
+4.78,
+0.82
+],
+"kind": "andon",
+"size": 0.12,
+"src": "interior"
+},
+{
+"name": "andon_hiroen",
+"frame": "main",
+"p": [
+9.5,
+1.29,
+0.8
+],
+"kind": "andon",
+"size": 0.11,
+"src": "interior"
+},
+{
+"name": "hiroen_ceiling",
+"frame": "main",
+"p": [
+8.6,
+0.75,
+2.5
+],
+"kind": "ceiling",
+"size": 0.14,
+"src": "interior"
+}
+]

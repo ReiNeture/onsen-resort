@@ -1,0 +1,57 @@
+[
+ {
+  "name": "hinoki_hang",
+  "frame": "hinoki",
+  "p": [
+   0,
+   -1.3,
+   1.88
+  ],
+  "kind": "hanging",
+  "size": 0.25
+ },
+ {
+  "name": "hinoki_andon",
+  "frame": "hinoki",
+  "p": [
+   -2.1,
+   1.45,
+   0.63
+  ],
+  "kind": "andon",
+  "size": 0.25
+ },
+ {
+  "name": "ashiyu_hang",
+  "frame": "ashiyu",
+  "p": [
+   0,
+   0,
+   1.78
+  ],
+  "kind": "hanging",
+  "size": 0.26
+ },
+ {
+  "name": "yagura_hang",
+  "frame": "terrace",
+  "p": [
+   6.25,
+   2.3,
+   1.4
+  ],
+  "kind": "hanging",
+  "size": 0.22
+ },
+ {
+  "name": "tsubo_andon",
+  "frame": "terrace",
+  "p": [
+   -2.75,
+   -0.55,
+   0.442
+  ],
+  "kind": "andon",
+  "size": 0.24
+ }
+]

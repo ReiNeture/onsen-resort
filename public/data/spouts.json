@@ -1,0 +1,167 @@
+[
+ {
+  "name": "iwa_spout",
+  "frame": "world",
+  "from": [
+   3.051,
+   7.11,
+   1.8
+  ],
+  "to_z": 1.3,
+  "dir": [
+   -0.866,
+   -0.5
+  ],
+  "width": 0.066
+ },
+ {
+  "name": "iwa_spill",
+  "frame": "world",
+  "from": [
+   1.053,
+   5.766,
+   1.28
+  ],
+  "to_z": 0.85,
+  "dir": [
+   -0.73,
+   -0.68
+  ],
+  "width": 0.4
+ },
+ {
+  "name": "hinoki_spout",
+  "frame": "hinoki",
+  "from": [
+   0.35,
+   0.93,
+   1.022
+  ],
+  "to_z": 0.765,
+  "dir": [
+   0.0,
+   -1.0
+  ],
+  "width": 0.05
+ },
+ {
+  "name": "ashiyu_spout",
+  "frame": "ashiyu",
+  "from": [
+   -2.2,
+   0.0,
+   0.634
+  ],
+  "to_z": 0.41,
+  "dir": [
+   1.0,
+   0.0
+  ],
+  "width": 0.045
+ },
+ {
+  "name": "tsubo1_spout",
+  "frame": "terrace",
+  "from": [
+   -1.77,
+   -1.04,
+   0.616
+  ],
+  "to_z": 0.375,
+  "dir": [
+   0.0,
+   -1.0
+  ],
+  "width": 0.04
+ },
+ {
+  "name": "tsubo2_spout",
+  "frame": "terrace",
+  "from": [
+   -0.07,
+   -1.94,
+   0.616
+  ],
+  "to_z": 0.375,
+  "dir": [
+   0.0,
+   -1.0
+  ],
+  "width": 0.04
+ },
+ {
+  "name": "tsubo3_spout",
+  "frame": "terrace",
+  "from": [
+   1.43,
+   -0.74,
+   0.616
+  ],
+  "to_z": 0.375,
+  "dir": [
+   0.0,
+   -1.0
+  ],
+  "width": 0.04
+ },
+ {
+  "name": "akayu_fall1",
+  "frame": "terrace",
+  "from": [
+   5.091,
+   -0.434,
+   1.008
+  ],
+  "to_z": 0.756,
+  "dir": [
+   0.247,
+   -0.969
+  ],
+  "width": 0.42
+ },
+ {
+  "name": "akayu_fall2",
+  "frame": "terrace",
+  "from": [
+   4.154,
+   -1.302,
+   0.748
+  ],
+  "to_z": 0.496,
+  "dir": [
+   -0.199,
+   -0.98
+  ],
+  "width": 0.5
+ },
+ {
+  "name": "akayu_spout",
+  "frame": "terrace",
+  "from": [
+   4.9,
+   0.49,
+   1.236
+  ],
+  "to_z": 1.016,
+  "dir": [
+   0.0,
+   -1.0
+  ],
+  "width": 0.12
+ },
+ {
+  "name": "yagura_pipe",
+  "frame": "terrace",
+  "from": [
+   6.78,
+   1.27,
+   1.46
+  ],
+  "to_z": 1.333,
+  "dir": [
+   0.0,
+   -1.0
+  ],
+  "width": 0.075
+ }
+]
