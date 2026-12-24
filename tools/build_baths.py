@@ -469,16 +469,17 @@ def terrace():
         c,s=math.cos(th),math.sin(th); e=.8; k=rim(t,th); x=math.copysign(abs(c)**e,c)*t['a']*k; y=math.copysign(abs(s)**e,s)*t['b']*k; l=math.hypot(x,y); return t['c'][0]+x*(1+o/l),t['c'][1]+y*(1+o/l)
     for n,t in enumerate(TI):
         low=(TI[n+1]['f'] if n<2 else -.1); zz=t['z']; H=zz-low
-        prof=[(-.16,t['f']-.02),(-.10,t['f']+.03),(-.055,zz-.12),(-.035,zz-.03),(-.02,zz+.004),(.0,zz+.02),(.05,zz+.026),(.10,zz+.018),(.135,zz-.012)]; q=[]
+        dp=zz-t['f']; prof=[(-.34,t['f']-.02),(-.23,zz-dp*.72),(-.14,zz-min(.10,dp*.45)),(-.07,zz-.045),(-.03,zz-.018),(.0,zz+.008),(.045,zz+.022),(.10,zz+.018),(.135,zz-.012)]; q=[]   # 池底由岸邊緩緩變深，水才有深淺
         for i in range(1,25): h=i/24; q.append((.135+.10*h+.03*math.floor(h*3)/3,zz-.012-h*(H+.0)))
         prof+=q; Np=len(prof); lip=-math.pi/2+(.25 if n==0 else -.2)
         def f(u,v,t=t,prof=prof,Np=Np,zz=zz,lip=lip,n=n):
             i=v*(Np-1); j=min(Np-2,int(i)); w=i-j; o=prof[j][0]*(1-w)+prof[j+1][0]*w; z=prof[j][1]*(1-w)+prof[j+1][1]*w; th=-u*2*math.pi; x,y=pt(t,th); ou=max(0,(zz-z)/.3) if j>7 else 0
-            fl=noise.noise(Vector((math.cos(th)*11*t['a']+t['ph'],math.sin(th)*11*t['a'],z*1.1)))+.45*noise.noise(Vector((math.cos(th)*26*t['a'],math.sin(th)*26*t['a'],z*2+n))); wv=noise.noise(Vector((math.cos(th)*4,math.sin(th)*4,n)))*.09; la=(1-abs(noise.noise(Vector((math.cos(th)*2.5,math.sin(th)*2.5+t['ph'],(z+wv)*15))))*2.6)*(.55+.45*noise.noise(Vector((math.cos(th)*5,math.sin(th)*5,z*5+7))))       # 直向流痕＋橫向層
-            o+=min(1,ou+.12)*(.05*fl+.026*la); g=((th-lip+math.pi)%(2*math.pi)-math.pi)*t['a']; dz=-.032*math.exp(-(g/.24)**4)*(1 if 4<=j<=9 else (.4 if j==3 else 0))*(n<2); z+=dz+(.008*noise.noise(Vector((x*7,y*7,n)))if 3<j<9 else 0); x,y=pt(t,th,o); return (x,y,z)
-        mb.grid(f,170,(Np-1),'mineral',(2*math.pi*(t['a']+t['b'])/2,1.1),flip=True)
-        fl=lambda u,v,t=t:(lambda th,k:(t['c'][0]+(pt(t,th,-.09)[0]-t['c'][0])*k,t['c'][1]+(pt(t,th,-.09)[1]-t['c'][1])*k,t['f']+.02*noise.fractal(Vector((k*math.cos(th)*5,k*math.sin(th)*5,t['ph'])),1.,2.,3)))(u*2*math.pi,max(.002,v))
-        mb.grid(fl,96,16,'mineral' if n<2 else 'pebbles',(5,1.),flip=True)
+            fl=noise.noise(Vector((math.cos(th)*11*t['a']+t['ph'],math.sin(th)*11*t['a'],z*1.1)))+.45*noise.noise(Vector((math.cos(th)*26*t['a'],math.sin(th)*26*t['a'],z*2+n))); wv=noise.noise(Vector((math.cos(th)*4,math.sin(th)*4,n)))*.09; ww=max(.55,min(2.7,1.15+1.9*noise.noise(Vector((math.cos(th)*2.1+t['ph'],math.sin(th)*2.1,n*3.1+5)))+.7*noise.noise(Vector((math.cos(th)*5.3,math.sin(th)*5.3+t['ph'],n*1.7))))); si=max(.55,1.05+.9*noise.noise(Vector((math.cos(th)*2.7,math.sin(th)*2.7+9,t['ph']))))   # 池緣與淺灘寬窄不一
+            la=(1-abs(noise.noise(Vector((math.cos(th)*2.5,math.sin(th)*2.5+t['ph'],(z+wv)*15))))*2.6)*(.55+.45*noise.noise(Vector((math.cos(th)*5,math.sin(th)*5,z*5+7))))       # 直向流痕＋橫向層
+            o=(o*si if o<0 else min(o,.135)*ww+max(0,o-.135)); o+=min(1,ou+.12)*(.05*fl+.026*la); g=((th-lip+math.pi)%(2*math.pi)-math.pi)*t['a']; dz=-.032*math.exp(-(g/.24)**4)*(1 if 4<=j<=9 else (.4 if j==3 else 0))*(n<2); z+=dz+(.011*noise.noise(Vector((x*7,y*7,n)))+.007*noise.noise(Vector((x*19,y*19,n)))+(.050*max(0,noise.noise(Vector((x*3.6,y*3.6,n+4)))) if j>4 else 0) if 2<j<9 else 0); x,y=pt(t,th,o); q_=Vector((x*1.,y*1.,z*1.)); po=.0055*noise.noise(q_*34)+.0035*noise.noise(q_*71)+.013*noise.noise(Vector((x*17,y*17,z*2.2+n))) if j>4 else 0; x,y=pt(t,th,o+po); return (x,y,z+po*.7)   # 多孔、一層層的結垢
+        va=5/(Np-1); PU=2*math.pi*(t['a']+t['b'])/2; mb.grid(lambda u,v,f=f,va=va:f(u,v*va),240,10,'mineral_bed',(PU,.3),flip=True); mb.grid(lambda u,v,f=f,va=va:f(u,va+v*(1-va)),int(150*(t['a']+t['b'])),58,'mineral',(PU,H+.26),flip=True)   # 水下淺灘與池緣分開上色
+        fl=lambda u,v,t=t:(lambda th,k:(t['c'][0]+(pt(t,th,-.15)[0]-t['c'][0])*k,t['c'][1]+(pt(t,th,-.15)[1]-t['c'][1])*k,t['f']+.02*noise.fractal(Vector((k*math.cos(th)*5,k*math.sin(th)*5,t['ph'])),1.,2.,3)))(u*2*math.pi,max(.002,v))
+        mb.grid(fl,96,16,'mineral_bed' if n<2 else 'pebbles',(5,1.),flip=True)
         poly=[rnd(pt(t,2*math.pi*i/48,-.012)) for i in range(48)]; BATHS[f'akayu{n+1}']=dict(frame=FR,type='poly',z=round(zz-.004,3),shape=poly,floor=t['f'])
         if n<2: x,y=pt(t,lip,.12); spout(f'akayu_fall{n+1}',FR,(x,y,zz-.012),TI[n+1]['z']-.004,(math.cos(lip),math.sin(lip)),.42 if n==0 else .5)
     a=Vector((4.95,TY-.08,tz(4.95)+.05)); m=Vector((4.9,.52,1.24)); 
@@ -557,16 +558,30 @@ def terrace():
     t=TI[2]
     def arc(tt,off):
         A=np.linspace(0,2*math.pi,721); P=np.array([pt(tt,q,off) for q in A]); return A,P,np.r_[0,np.cumsum(np.hypot(*(P[1:]-P[:-1]).T))]
-    for n,tt in enumerate(TI[:2]):      # 上兩層的石砌：沿弧長一顆接一顆，沉積從縫隙與口緣流下來
-        low=TI[n+1]['f']; H=tt['z']-low; A,P,L=arc(tt,.20); C0=np.array(tt['c']); lipxy=np.array(pt(tt,-math.pi/2+(.25 if n==0 else -.2),.2)); rows=2
-        for row in range(rows):
-            q=rr.uniform(0,.15)
-            while q<L[-1]-.1:
-                w=rr.uniform(.27,.46); j=min(720,int(np.searchsorted(L,q+w/2))); c=P[j]; q+=w*.9; t_=P[min(j+3,720)]-P[max(j-3,0)]; nn=np.array([t_[1],-t_[0]]); nn/=np.linalg.norm(nn); h=H/rows*rr.uniform(1.0,1.16)
-                if c[1]>tt['c'][1]+tt['b']*.55: continue
-                if row==1 and np.hypot(*(c-lipxy))<.36: continue
-                g=c-nn*(.035*row+rr.uniform(0,.03)); scan(rr.choice([1,2,8,9,12,14,15,16,3]),(w*1.12,.30,h),(g[0],g[1],low-.02+row*H/rows*.92),math.atan2(t_[1],t_[0])+rr.choice([0,math.pi])+rr.uniform(-.1,.1),rr.choice(['stone_wet','stone_dark','stone_dark','mineral','mineral']),2,flip=rr.random()<.5,cull=((nn[0],nn[1],0),float(nn@g)-.02))
-    for a in np.arange(0,6.28,.235): w=rr.uniform(.34,.66); x,y=pt(t,a,.27+rr.uniform(-.03,.06)); scan(rr.choice([1,2,8,9,12,13,14,15,16]),(w,w*.66,rr.uniform(.42,.6)),(x,y,-.12),math.atan2(y-t['c'][1],x-t['c'][0])+math.pi/2,rr.choice(['stone_wet','stone_dark']),2,flip=rr.random()<.5,cull=((math.cos(a),math.sin(a),0),math.cos(a)*x+math.sin(a)*y-.12))
+    def masonry(rr,off,skip,scan):   # 上兩層的石砌：沿弧長一顆接一顆，沉積從縫隙與口緣流下來
+        for n,tt in enumerate(TI[:2]):      # 上兩層的石砌：沿弧長一顆接一顆，沉積從縫隙與口緣流下來
+            low=TI[n+1]['f']; H=tt['z']-low; A,P,L=arc(tt,off); C0=np.array(tt['c']); lipxy=np.array(pt(tt,-math.pi/2+(.25 if n==0 else -.2),.2)); rows=2
+            for row in range(rows):
+                q=rr.uniform(0,.15)
+                while q<L[-1]-.1:
+                    w=rr.uniform(.27,.46); j=min(720,int(np.searchsorted(L,q+w/2))); c=P[j]; q+=w*.9; t_=P[min(j+3,720)]-P[max(j-3,0)]; nn=np.array([t_[1],-t_[0]]); nn/=np.linalg.norm(nn); h=H/rows*rr.uniform(1.0,1.16)
+                    if skip and c[1]>tt['c'][1]+tt['b']*.55: continue
+                    if row==1 and np.hypot(*(c-lipxy))<.36: continue
+                    g=c-nn*(.035*row+rr.uniform(0,.03)); scan(rr.choice([1,2,8,9,12,14,15,16,3]),(w*1.12,.30,h),(g[0],g[1],low-.02+row*H/rows*.92),math.atan2(t_[1],t_[0])+rr.choice([0,math.pi])+rr.uniform(-.1,.1),rr.choice(['stone_rust','stone_rust','stone_wet','stone_rust','stone_wet']),2,flip=rr.random()<.5,cull=((nn[0],nn[1],0),float(nn@g)-.02))
+    masonry(rr,.20,True,lambda *a,**k:None)   # 只推進亂數，讓高台其他石頭維持原樣
+    r3=random.Random(77); masonry(r3,.235,False,scan)   # 四面都砌石
+    for n,tt in enumerate(TI):      # 壓在池緣上的石頭：把池緣打斷，不是一整圈同樣的管子
+        lp=-math.pi/2+(.25 if n==0 else -.2); a=r3.uniform(0,.5); per=(tt['a']+tt['b'])/2
+        while a<6.1:
+            da=abs((a-lp+math.pi)%(2*math.pi)-math.pi)*per
+            if n==2 or da>.42:
+                for k in range(r3.choice([1,2,3]) if r3.random()<.62 else 0):   # 小石頭只跟著大石頭出現，不零散擺放
+                    w=(r3.uniform(.32,.50) if n<2 else r3.uniform(.20,.30)) if k==0 else r3.uniform(.08,.17); aa=a+(k*.21+(.08 if k else 0))/per; x,y=pt(tt,aa,r3.uniform(.10,.17)); x2,y2=pt(tt,aa+.05,.13); x1,y1=pt(tt,aa-.05,.13)
+                    if n==2 and min(math.hypot(x-5.8,y+2.7),math.hypot(x-2.4,y-1.6))<.80: continue   # 不要擋住池邊兩盞燈籠
+                    scan(r3.choice([1,2,8,9,12,14,15,16,3]),(w*1.15,w*r3.uniform(.7,.9),w*r3.uniform(.5,.75)),(x,y,tt['z']-w*.30+(.018 if w<.18 else 0)),math.atan2(y2-y1,x2-x1)+r3.uniform(-.35,.35),r3.choice(['stone_wet','stone_rust','stone_rust','stone_rust']),2,flip=r3.random()<.5)
+            a+=r3.uniform(.75,1.7)/per
+    for a in np.arange(.1,6.28,.20): w=r3.uniform(.26,.44); x,y=pt(t,a,.215+r3.uniform(-.02,.03)); scan(r3.choice([1,2,8,9,12,14,15,16]),(w*1.1,.30,r3.uniform(.22,.30)),(x,y,.155+r3.uniform(-.03,.03)),math.atan2(y-t['c'][1],x-t['c'][0])+math.pi/2+r3.uniform(-.1,.1),r3.choice(['stone_wet','stone_rust','stone_rust']),2,flip=r3.random()<.5,cull=((math.cos(a),math.sin(a),0),math.cos(a)*x+math.sin(a)*y-.03))   # 最下層池壁的上排石
+    for a in np.arange(0,6.28,.235): w=rr.uniform(.34,.66); x,y=pt(t,a,.27+rr.uniform(-.03,.06)); scan(rr.choice([1,2,8,9,12,13,14,15,16]),(w,w*.66,rr.uniform(.42,.6)),(x,y,-.12),math.atan2(y-t['c'][1],x-t['c'][0])+math.pi/2,rr.choice(['stone_wet','stone_rust']),2,flip=rr.random()<.5,cull=((math.cos(a),math.sin(a),0),math.cos(a)*x+math.sin(a)*y-.12))
     scan(14,(.9,.55,.3),(3.7,-2.72,-.07),.2,'stone_wet',0); scan(16,(.75,.5,.28),(4.7,-2.8,-.08),-.1,'stone_dark',0)
     out=[(-3.6,-1.0,.8),(-3.7,-2.4,.55),(-3.5,.6,.95),(2.75,.3,.6),(6.9,-1.6,.8),(7.0,-.4,.55),(3.0,2.4,1.0),(.2,2.6,.8),(-1.2,2.2,.6),(5.2,4.6,1.1),(8.9,2.4,.8),(8.7,4.6,.95),(-2.3,3.4,1.1),(-4.2,1.6,.6)]
     n1=set(bpy.context.scene.objects); scans(rr,[(x,y,-.22*w-.30,w,w*.75,w*.72+.25) for x,y,w in out],['stone_dark'],2); snow_on([o for o in bpy.context.scene.objects if o not in n1],T=.14,R=.14,res=.03,seed=9)

@@ -202,13 +202,14 @@ def surfnets(f,iso,org,h):
         def cell(d1,d2): e=E.copy(); e[:,o[0]]-=d1; e[:,o[1]]-=d2; return idx[tuple(e.T)]
         q=np.stack([cell(1,1),cell(0,1),cell(0,0),cell(1,0)],1); fl=pos if ax!=1 else ~pos; q[~fl]=q[~fl][:,::-1]; Fs.append(q)
     return V,np.concatenate(Fs)
-def lumps(C,R,vox=.022,smooth=3,A=None,amp=.012,freq=9.,sub=2,maxtris=None,seed=0,m='snow',k=5.):
+def lumps(C,R,vox=.022,smooth=3,A=None,amp=.012,freq=9.,sub=2,maxtris=None,seed=0,m='snow',k=5.,low=1.):   # low<1：下半部壓扁，雪像平貼在枝條上
     C=np.asarray(C,float); R=np.asarray(R,float); n=len(C); X=np.tile([1.,0,0],(n,1)) if A is None else np.asarray(A,float); X=X/(np.linalg.norm(X,axis=1,keepdims=True)+1e-9); Y=np.cross(np.tile([0,0,1.],(n,1)),X); Y/=np.linalg.norm(Y,axis=1,keepdims=True)+1e-9; Z=np.cross(X,Y)
     ext=np.sqrt((X*R[:,:1])**2+(Y*R[:,1:2])**2+(Z*R[:,2:])**2)*1.75; lo=(C-ext).min(0)-vox*2; hi=(C+ext).max(0)+vox*2; sh=np.ceil((hi-lo)/vox).astype(int)+1; f=np.zeros(sh,np.float32)
     a0=np.maximum(0,np.floor((C-ext-lo)/vox).astype(int)); a1=np.minimum(sh,np.ceil((C+ext-lo)/vox).astype(int)+1); ax=[np.arange(q)*vox+l for q,l in zip(sh,lo)]
     for i in range(n):
         s_=tuple(slice(a0[i][q],a1[i][q]) for q in range(3)); x=(ax[0][s_[0]]-C[i][0])[:,None,None]; y=(ax[1][s_[1]]-C[i][1])[None,:,None]; z=(ax[2][s_[2]]-C[i][2])[None,None,:]; d=0
-        for e,r in zip((X[i],Y[i],Z[i]),R[i]): d=d+((x*e[0]+y*e[1]+z*e[2])/r)**2
+        for e,r in zip((X[i],Y[i]),R[i]): d=d+((x*e[0]+y*e[1]+z*e[2])/r)**2
+        zc=x*Z[i][0]+y*Z[i][1]+z*Z[i][2]; d=d+(zc/np.where(zc<0,R[i][2]*low,R[i][2]))**2
         f[s_]+=np.exp(-k*(np.sqrt(d)-1),dtype=np.float32)*(d<3.06)
     V,F=surfnets(np.log(f+1e-6),0.,lo,vox); o=mesh_np('snow',V,F,m)
     if smooth: s=o.modifiers.new('s','SMOOTH'); s.factor=.5; s.iterations=smooth

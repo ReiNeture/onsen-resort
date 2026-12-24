@@ -19,7 +19,7 @@ for n,r in R.items():
         bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0004)
         if plant:
             pts=[v.co.copy() for v in bm.verts]+[f.calc_center_median() for f in bm.faces]; kd=KDTree(len(pts)); [kd.insert(c,i) for i,c in enumerate(pts)]; kd.balance(); med=float(np.median([e.calc_length() for e in bm.edges]))
-        bm.to_mesh(o.data); bm.free(); m=o.modifiers.new('d','DECIMATE'); m.ratio=k
+        bm.to_mesh(o.data); bm.free(); m=o.modifiers.new('d','DECIMATE'); m.ratio=max(k,.42) if nm=='snow_twig' else k   # 枝上的小雪團減太多會整團消失
         bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='d')
         if plant:
             bm=bmesh.new(); bm.from_mesh(o.data); lim=max(.035,med*.9); bad=[]

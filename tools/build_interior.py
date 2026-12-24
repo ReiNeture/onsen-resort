@@ -142,17 +142,23 @@ U=.91; TX,TY=3.62,1.545; sx_=(8.17-TX)/5; sy_=(5.11-TY)/4
 for n,(i,j,dx) in enumerate(MATS_T): tatami(TX+i*sx_,TY+j*sy_,TX+(i+1+dx)*sx_,TY+(j+1+(1-dx))*sy_,FZ,bool(dx),n)
 b.panel(Fr((0,1.4,.39),X,Z),3.5,8.3,.0,3.9,0,'wood_dark') if False else b.grid(lambda u,v:(3.5+4.7*u,1.4+3.8*v,.39),8,8,'wood_dark',(4.7,3.8))
 # ------------------------------------------------ 小物零件
-def cushion(c,sx,sy,h,m,rot=0,tuft=True,seed=0,lean=None,tassel=True):
+def cushion(c,sx,sy,h,m,rot=0,tuft=True,seed=0,lean=None,tassel=True,puff=False):
     """座布團：四邊鼓、中央下凹、滾邊＋縫線、中央綴じ糸、四角流蘇"""
     c=Vector(c); Rm=Matrix.Rotation(rot,3,'Z'); r_=random.Random(int(seed*97)+5); zs=h*.40; tm='fabric_white' if m!='fabric_white' else 'fabric_navy'
     def f(u,v,top):
         a,d=2*u-1,2*v-1; e=max(0,1-abs(a)**2.7)**.5*max(0,1-abs(d)**2.7)**.5; x=a*sx/2*(1-.055*(1-d*d)*abs(a)**3); y=d*sy/2*(1-.055*(1-a*a)*abs(d)**3); rr=a*a+d*d; th=math.atan2(d,a)
-        if not top: z=zs*(1-e)+.001
+        if puff:   # 棉花填得飽滿：四邊像枕頭鼓起、縫線在半高、中央只在綴じ糸附近凹；布被線扯出放射皺，四邊有縫縮的小皺，並有坐過的不對稱
+            m_=max(abs(a),abs(d)); ph=(th+.22*nz(a*2.2,d*2.2,seed+5))*1.0; e1=(max(0,1-abs(a)**3.2)*max(0,1-abs(d)**3.2))**.42
+            if not top: z=zs-(zs-.002)*min(1,e1*1.25)
+            else:
+                tk=.30*math.exp(-rr/.075)+.34*math.exp(-rr/.008); rad=math.sin(ph*9+seed*1.7)*.5+math.sin(ph*15+seed)*.3; per=(d if abs(a)>abs(d) else a); puck=math.sin(per*23+seed*2+2*nz(a*3,d*3,seed+2))*math.exp(-((1-m_)/.10)**2)
+                z=zs+(h-zs)*e1*(1-tk+.075*rad*math.exp(-((rr**.5-.24)/.17)**2)+.13*nz(a*1.1+seed*3,d*1.1)+.045*nz(a*3.4,d*3.4,seed)+.022*nz(a*9,d*9,seed))+.0045*puck*min(1,e1*2.2)
+        elif not top: z=zs*(1-e)+.001
         else:
             dent=(.66 if tuft else .25)*math.exp(-rr/.24)+(.30*math.exp(-rr/.010) if tuft else 0); fold=(.10*math.sin(th*8+seed+1.5*nz(a*3,d*3,seed))*math.exp(-((rr**.5-.30)/.20)**2) if tuft else 0)+.05*math.sin((a-d if a*d>0 else a+d)*13+seed)*max(0,abs(a*d)-.35)
             z=zs+(h-zs)*1.25*e**.9*(1-dent+fold+.06*nz(a*2+seed,d*2)+.03*nz(a*6,d*6,seed))
         return c+(lean or Matrix.Identity(3))@(Rm@Vector((x,y,z)))
-    b.grid(lambda u,v:f(u,v,1),26,26,m,(sx,sy)); b.grid(lambda u,v:f(u,v,0),8,8,m,(sx,sy),flip=True)
+    n_=64 if puff else 26; b.grid(lambda u,v:f(u,v,1),n_,n_,m,(sx,sy)); b.grid(lambda u,v:f(u,v,0),24 if puff else 8,24 if puff else 8,m,(sx,sy),flip=True)
     def edge(t,k=0.): q=(t*4)%1; i=int(t*4)%4; k_=k; u,v=[(q,0),(1,q),(1-q,1),(0,1-q)][i]; return f(k_+(1-2*k_)*u,k_+(1-2*k_)*v,1)
     b.tube([edge(i/72) for i in range(73)],.0052,m,8,caps=False)
     n=round((sx+sy)*2/.025)
@@ -291,9 +297,11 @@ hx,hy=-.9,6.0
 for (p,q) in(((-1.52,-.61),(.62,-.61)),((-1.52+0,.61),(.62,.61))): pass
 for s in(-1,1): b.beam((hx-.62,hy+s*.56,FZ-.02),(hx+.62,hy+s*.56,FZ-.02),.12,.10,'wood_dark',.014,seg=.3); b.beam((hx+s*.56,hy-.50,FZ-.02),(hx+s*.56,hy+.50,FZ-.02),.12,.10,'wood_dark',.014,seg=.3)
 for F_ in(Fr((hx,hy-.5,0),X,Y),Fr((hx,hy+.5,0),X,-Y),Fr((hx-.5,hy,0),Y,X),Fr((hx+.5,hy,0),Y,-X)): b.panel(F_,-.5,.5,.16,FZ-.05,0,'stone_cut',cell=.25)
-def ash(u,v):
-    x,y=(u-.5),(v-.5); r=math.hypot(x,y); h=.29+.045*math.exp(-((r-.27)/.09)**2)-.02*math.exp(-(r/.15)**2)+.010*nz(x*9,y*9)+.002*nz(x*30,y*30)+.0016*math.sin(r*105+.6*nz(x*4,y*4))*ns((r-.30)/.05)*ns((.5-r)/.05+1); return (hx+x,hy+y,h)
-b.grid(ash,100,100,'ash',(1,1))
+def ash(u,v):   # 灰：中央堆高托住炭，外圈用灰均し沿四邊耙出平行溝（溝距約 2.7 cm、深約 3 mm，四角斜接），溝有深淺、斷續和掉落的灰粒
+    x,y=(u-.5),(v-.5); r=math.hypot(x,y); m=max(abs(x),abs(y)); base=.29+.030*math.exp(-((r-.20)/.085)**2)+.012*math.exp(-(r/.16)**2)+.008*nz(x*7,y*7)
+    k=ns((m-.215)/.045)*ns((.492-m)/.02); w=(m+.0075*nz(x*4.5,y*4.5,2)+.0022*nz(x*17,y*17,4))/(.0265+.0025*math.sin(m*31+2))*math.pi; dep=.0039*(.72+.75*nz(x*6,y*6,7)); g=dep*(abs(math.sin(w))**.8-.55)
+    return (hx+x,hy+y,base+k*g+.0024*nz(x*38,y*38)+.0011*nz(x*85,y*85,3)+.006*max(0,nz(x*30+9,y*30,5)-.42)*(1-.6*k))
+b.grid(ash,240,240,'ash',(1,1)); ashz=lambda dx,dy:ash(dx+.5,dy+.5)[2]
 r_=random.Random(12)
 for i in range(44):
     a=r_.random()*6.28; d=.19*r_.random()**.7; l=r_.uniform(.065,.14); rr=r_.uniform(.011,.021); z=.300+.050*max(0,1-d/.17)+r_.uniform(0,.016); q=a+r_.uniform(-1.,1.); p=Vector((hx+math.cos(a)*d,hy+math.sin(a)*d,z)); v=Vector((math.cos(q),math.sin(q),r_.uniform(-.25,.5)))*l; k=6
@@ -303,13 +311,16 @@ for i in range(44):
 for i in range(26): a=r_.random()*6.28; d=r_.uniform(0,.12); s=r_.uniform(.004,.010); b.lathe((hx+math.cos(a)*d,hy+math.sin(a)*d,.318+.03*(1-d/.12)),[(s,-s*.6),(s*1.05,0),(s*.8,s*.6),(0,s*.9)],'ember' if r_.random()<.55 else 'charcoal',8,wob=.7)
 light('irori_fire',(hx,hy,.42),'irori',.18)
 # 自在鉤 + 鐵壺
-b.tube([(hx,hy,2.62),(hx,hy,1.42)],.026,'bamboo_dry',18); [b.lathe((hx,hy,z),[(.0265,-.006),(.029,0),(.0265,.006)],'bamboo_dry',18) for z in(1.6,1.86,2.1,2.35)]; b.tube([(hx+.012,hy,1.9),(hx+.004,hy,1.25),(hx,hy,1.06)],.0065,'iron',10)
+_nd=(1.42,1.595,1.80,2.035,2.29,2.62)   # 自在鉤的竹筒：燻黑的煤竹，節距不等、節間微彎微收、節下有一圈白粉凹線
+for q0,q1 in zip(_nd,_nd[1:]): b.tube([(hx+.0035*math.sin((q0+(q1-q0)*t)*5.1),hy+.0025*math.sin((q0+(q1-q0)*t)*3.7+1),q0+(q1-q0)*t) for t in(0,.04,.12,.3,.5,.7,.88,.96,1)],[.0268,.0262,.0252,.0246,.0245,.0247,.0253,.0262,.0268],'bamboo_susu',22)
+for q in _nd[1:-1]: b.lathe((hx+.0035*math.sin(q*5.1),hy+.0025*math.sin(q*3.7+1),q),[(.0262,-.0075),(.0256,-.005),(.0290,-.0015),(.0296,.0012),(.0268,.004),(.0264,.0075)],'bamboo_susu',22)
+b.lathe((hx+.0035*math.sin(1.42*5.1),hy+.0025*math.sin(1.42*3.7+1),1.42),[(.0268,.001),(.0255,-.001),(.018,-.0005),(.016,.02)],'bamboo_susu',22); b.tube([(hx+.012,hy,1.9),(hx+.004,hy,1.25),(hx,hy,1.06)],.0065,'iron',10)
 b.lathe((hx-.02,hy,1.36),[(0,-.17),(.012,-.165),(.03,-.12),(.043,-.05),(.045,.02),(.034,.09),(.018,.13),(.035,.165),(.05,.20),(.02,.185),(0,.18)],'wood_mid',20,axis=(1,0,.12),sy=.55); b.tube([(hx+.12,hy,1.39),(hx+.16,hy,1.6),(hx+.03,hy,1.74)],.004,'straw',8)
 b.tube([(hx+.0,hy,1.08),(hx+.012,hy,1.05),(hx+.03,hy,1.0),(hx+.015,hy,.965),(hx-.02,hy,.972),(hx-.03,hy,.99)],.006,'iron',10); tetsubin((hx,hy,.70),.115)
 # 五德、火箸、灰均
-[b.tube([(hx+.30+dx,hy-.30,.30),(hx+.33+dx*1.5,hy-.36,.62)],.0035,'iron',8) for dx in(0,.02)]; b.box((hx-.33,hy-.33,.345),(.12,.05,.004),'iron',.001,.6); b.tube([(hx-.33,hy-.33,.345),(hx-.40,hy-.42,.42)],.004,'wood_mid',8)
-for k,(dx,dy,rt,m) in enumerate(((1.02,.05,.08,'fabric_navy'),(-1.02,-.04,-.05,'fabric_navy'),(.05,1.03,.04,'fabric_red'),(-.08,-1.03,.1,'fabric_red'))): cushion((hx+dx,hy+dy,FZ),.58,.58,.066,m,rt,seed=k)
-tray((hx+.62,hy+.56,FZ+.03),.30,.22,.0); cup((hx+.56,hy+.55,FZ+.046),.036,.07,'ceramic_brown'); cup((hx+.68,hy+.59,FZ+.046),.036,.07,'ceramic_ash'); 
+[b.tube([(hx+.30+dx,hy-.30,.30),(hx+.33+dx*1.5,hy-.36,.62)],.0035,'iron',8) for dx in(0,.02)]; az=ashz(-.33,-.33)+.007; b.box((hx-.33,hy-.33,az),(.12,.05,.004),'iron',.001,.6); b.tube([(hx-.33,hy-.33,az+.002),(hx-.36,hy-.365,az+.025),(hx-.482,hy-.482,.462)],.0045,'wood_mid',10)
+for k,(dx,dy,rt,m) in enumerate(((1.02,.05,.08,'fabric_zabu_navy'),(-1.02,-.04,-.05,'fabric_zabu_navy'),(.05,1.03,.04,'fabric_zabu_red'),(-.08,-1.03,.1,'fabric_zabu_red'))): cushion((hx+dx,hy+dy,FZ),.58,.58,.125,m,rt,seed=k,puff=True)
+tray((hx+.84,hy+.66,FZ+.0005),.30,.22,.0,'lacquer_red'); cup((hx+.78,hy+.65,FZ+.0105),.036,.07,'ceramic_brown'); cup((hx+.90,hy+.69,FZ+.0105),.036,.07,'ceramic_ash'); 
 # 彎樑（丸太）
 def log(p0,p1,r,sag,seed,m='wood_black'):
     p0,p1=Vector(p0),Vector(p1); n=22; s=random.Random(seed); ph=s.random()*6; pts=[]; rad=[]

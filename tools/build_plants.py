@@ -150,42 +150,41 @@ def shrub(i):
         a=rng.random()*6.283; b=rng.random()**.6*.16; e=rng.uniform(.25,1.05); grow(V3(math.cos(a)*b,math.sin(a)*b,-.04),unit(V3(math.cos(a)*e*Rx/.6,math.sin(a)*e*Ry/.6,rng.uniform(.6,1.1))),Hs*rng.uniform(.34,.48),.0085,0)
     tip=np.array(tip);tdir=np.array(tdir); pts=np.concatenate([np.array(x) for x in A])
     sc=np.array([Rx*1.06/np.percentile(np.abs(pts[:,0]),99),Ry*1.06/np.percentile(np.abs(pts[:,1]),99),Hs*1.10/np.percentile(pts[:,2],99.5)]); A=[np.array(x)*sc for x in A]; tip=tip*sc
-    # 雪墊：分散在樹冠頂面的大小雪團，團間有縫，邊緣下墜
-    dome=lambda x,y: math.sqrt(max(0.,1-(x/Rx)**2-(y/Ry)**2))
-    C=[];R_=[]; n=[17,22,26][i-1]; cen=[]; t=0
-    while len(cen)<n and t<6000:
-        t+=1; a=rng.random()*6.283; q=rng.random()**.52; lump=1+.26*noise.noise(Vector((math.cos(a)*1.7+i*3,math.sin(a)*1.7,q*2))); x,y=math.cos(a)*q*Rx*.93*lump,math.sin(a)*q*Ry*.93*lump; z=Hs*(.88*dome(x*.96,y*.96)**.8-.03)*(1+.22*noise.noise(Vector((x*4+i,y*4,i*2)))); r=rng.uniform(.10,.19)*(Rx/.6)**.5*(1.08-.25*q)
-        if z<.13 or (z<.35*Hs and rng.random()<.45): continue
-        if all((x-m[0])**2+(y-m[1])**2+((z-m[2])*1.4)**2>((r+m[3])*.57)**2 for m in cen): cen.append((x,y,z,r))
-    for x,y,z,r in cen:
-        q=min(1.,math.hypot(x/Rx,y/Ry)); od=math.atan2(y,x); tl=.62*q; C.append((x,y,z)); R_.append((r*.90,r*.82,r*.46))
-        for _ in range(12):
-            a=rng.random()*6.283; e=rng.uniform(.35,1.08)*r; k=rng.uniform(.20,.42)*r; dz=-.30*e*e/r+rng.uniform(-.03,.12)*r-tl*e*math.cos(a-od); C.append((x+math.cos(a)*e,y+math.sin(a)*e,z+dz)); R_.append((k*1.15,k,k*rng.uniform(.5,.75)))
-    # 把相鄰雪團之間的洞補起來（Delaunay 三角形中心與邊中點加雪塊）→ 相連的雪帽，不會出現成對的黑洞
-    from scipy.spatial import Delaunay
-    ce=np.array(cen); el=np.arcsin(np.clip(ce[:,2]/(Hs*1.05),0,1)); pj=np.stack([ce[:,0]/Rx,ce[:,1]/Ry],1); pj=pj/np.maximum(1e-6,np.linalg.norm(pj,axis=1,keepdims=True))*(math.pi/2-el)[:,None]
-    for tr3 in Delaunay(pj).simplices:
-        q3=ce[tr3]; ed=[np.linalg.norm(q3[a_][:3]-q3[b_][:3]) for a_,b_ in((0,1),(1,2),(2,0))]
-        if max(ed)>.62*(Rx/.6)**.5: continue
-        rm=float(np.mean(ed)); c=q3[:,:3].mean(0)*V3(.96,.96,1)+V3(0,0,-.040); C.append(c); R_.append((rm*.40,rm*.40,rm*.15))
-        for a_,b_ in((0,1),(1,2),(2,0)): c=(q3[a_][:3]+q3[b_][:3])/2*V3(.97,.97,1)+V3(0,0,-.030); e=np.linalg.norm(q3[a_][:3]-q3[b_][:3]); C.append(c); R_.append((e*.27,e*.27,e*.12))
-    sn=lumps(C,R_,.0165,2,amp=.017,freq=15,sub=2,seed=i,maxtris=[12500,13800,11500][i-1])
-    # 露出的葉：雪團下緣與空隙
-    P=[];D=[];SPR=[]
-    for x,y,z,r in cen:
-        for _ in range(int(16*(r/.15))):
-            a=rng.random()*6.283; e=r*rng.uniform(.75,1.16); P.append((x+math.cos(a)*e,y+math.sin(a)*e*.95,z-.30*r*rng.uniform(.6,2.2)-.62*math.hypot(x/Rx,y/Ry)*e*math.cos(a-math.atan2(y,x)))); D.append((math.cos(a)+rng.normal(0,.5),math.sin(a)+rng.normal(0,.5),rng.uniform(-.5,.45)))
+    # 帶葉小枝：由內往外伸到樹冠表面。樹冠分成幾個高低不同的葉叢，輪廓才不是一個圓頂
+    P=[];D=[];SPR=[]; lobe=lambda a,e: 1+.30*noise.noise(Vector((math.cos(a)*math.cos(e)*1.5+i*3,math.sin(a)*math.cos(e)*1.5,math.sin(e)*1.5+i)))+.13*noise.noise(Vector((math.cos(a)*3.6+i,math.sin(a)*3.6,e*3)))
+    for _ in range([250,320,350][i-1]):
+        a=rng.random()*6.283; e=math.asin(rng.random()**.85); f=rng.uniform(.70,1.04)*lobe(a,e); o_=V3(math.cos(a)*math.cos(e)*Rx,math.sin(a)*math.cos(e)*Ry,Hs*(.10+.80*math.sin(e))); p1=o_*f; bow=rng.uniform(.10,.62); dr=unit(unit(o_)*V3(1,1,bow)+V3(rng.normal(0,.42),rng.normal(0,.42),0)); ln=rng.uniform(.15,.26)*(Rx/.6)**.5; p0=p1-dr*ln; pm=(p0+p1)/2+rng.normal(0,.012,3)+V3(0,0,rng.uniform(.012,.034)); p1=p1+V3(0,0,-.045)*rng.random();   # 被雪壓彎：小枝往外攤平、末端下垂
+        d=unit(p1-p0); SPR.append(np.array([p0,pm,p1])); sw=unit(np.cross(d,V3(0,0,1)+rng.normal(0,.3,3)))
+        for q in range(8): t=.30+.70*q/7; bz=p0*(1-t)+p1*t+(pm-(p0+p1)/2)*(1-abs(2*t-1)); P.append(bz); D.append(d*(.7 if q<7 else 1.5)+sw*(1 if q%2 else -1)*(.8 if q<7 else .1)+rng.normal(0,.22,3)+V3(0,0,-.16))
+    ns_=len(SPR)
+    for _ in range([20,26,30][i-1]):  # 高出樹冠的細枝，太細積不住雪
+        a=rng.random()*6.283; e=math.asin(rng.uniform(.30,1.)); o_=V3(math.cos(a)*math.cos(e)*Rx,math.sin(a)*math.cos(e)*Ry,Hs*(.10+.80*math.sin(e)))*lobe(a,e); d=unit(o_*V3(1,1,1.5)+rng.normal(0,.12,3)); p0=o_*.72; p1=o_*1.0+d*rng.uniform(.07,.16); pm=(p0+p1)/2+rng.normal(0,.014,3); SPR.append(np.array([p0,pm,p1])); sw=unit(np.cross(d,rng.normal(0,1,3)))
+        for q in range(6): t=.62+.38*q/5; P.append(pm*(2-2*t)+p1*(2*t-1)); D.append(d*(.8 if q<5 else 1.5)+sw*(1 if q%2 else -1)*(.8 if q<5 else .1)+rng.normal(0,.2,3))
+    # 落雪：雪由上往下落，只積在真的有枝葉、上方又沒被擋住的地方；厚度由遮擋程度決定，貼著枝條走
+    U_=np.linspace(.34,1.0,8); X=np.array([[q[0]*(1-t)+q[2]*t+(q[1]-(q[0]+q[2])/2)*(1-abs(2*t-1)) for t in U_] for q in SPR[:ns_]]); T_=np.array([unit(q[2]-q[0]) for q in SPR[:ns_]]); X_=X.reshape(-1,3)
+    dh=np.hypot(X_[:,None,0]-X_[None,:,0],X_[:,None,1]-X_[None,:,1]); up=X_[None,:,2]-X_[:,None,2]; ex=np.exp(-.15*((dh<.040)&(up>.035)).sum(1)).reshape(ns_,-1)
+    C=[];R_=[];AX=[]; load=np.array([.62+.75*noise.noise(Vector((q[2][0]*5+i,q[2][1]*5,q[2][2]*5)))+rng.normal(0,.14) for q in SPR[:ns_]]).clip(.12,1.25)*np.clip((.86-np.abs(T_[:,2]))/.40,0,1)   # 太陡的枝條積不住雪
+    for m in range(ns_):
+        for q in range(8):
+            e=ex[m,q]*load[m]*(.55+.60*math.sin(math.pi*min(1,.18+.80*q/7)))
+            if e<.17: continue
+            oc=1.22-.50*min(1.,math.hypot(X[m,q][0]/Rx,X[m,q][1]/Ry)); w=(.010+.019*e)*rng.uniform(.6,1.5)*oc; h=(.008+.019*e)*rng.uniform(.7,1.35)*oc; C.append(X[m,q]+V3(rng.normal(0,.006),rng.normal(0,.006),h*.35+.002)); R_.append((max(w*1.35,.018),w,h)); AX.append(T_[m]*V3(1,1,.55))
+            if rng.random()<.7: k=rng.uniform(.006,.012); C.append(X[m,q]+V3(rng.normal(0,w*.8),rng.normal(0,w*.8),h*rng.uniform(.2,1.2))); R_.append((k*1.2,k,k)); AX.append(V3(1,0,0))
+    # 相鄰枝條的雪互相搭起來：在承雪多的點上加較大的雪團，彼此保持距離，中間留縫
+    sc_=(ex*load[:,None]).ravel(); od=np.argsort(-sc_*(1+rng.normal(0,.15,len(sc_)))); big=[]
+    for q in od:
+        if sc_[q]<.30: break
+        x=X_[q]; rc=min(1.,math.hypot(x[0]/Rx,x[1]/Ry)); r=min(.090,.030*math.exp(rng.normal(0,.42))*(2.15-1.55*rc))*(Rx/.6)**.5*(.7+.4*min(1,sc_[q]))   # 頂部中央併成大團、外側枝上小
+        if all((x[0]-g[0])**2+(x[1]-g[1])**2+((x[2]-g[2])*1.3)**2>((r+g[3])*.68)**2 for g in big):
+            big.append((x[0],x[1],x[2],r)); C.append(x+V3(0,0,r*.10)); R_.append((r*rng.uniform(.95,1.3),r*rng.uniform(.7,1.),r*rng.uniform(.45,.62))); AX.append(unit(rng.normal(0,1,3)*V3(1,1,.25)))
+            for _ in range(9): a=rng.random()*6.283; k=r*rng.uniform(.16,.44); u_=rng.uniform(.5,1.15); C.append(x+V3(math.cos(a)*r*u_,math.sin(a)*r*u_,r*(rng.uniform(.10,.50)-.30*u_*u_))); R_.append((k,k*.9,k*rng.uniform(.5,.8))); AX.append(V3(1,0,0))
+    print('SNOW',len(C),len(big)); sn=lumps(C,R_,.0088,3,A=AX,amp=.0050,freq=44,sub=2,seed=i,maxtris=[14500,18000,18000][i-1],k=6.,m='snow_twig',low=.70)
     ti=rng.random(len(tip))<.5
     for p,d in zip(tip[ti],tdir[ti]):
         for _ in range(3): P.append(p-d*rng.uniform(0,.05)); D.append(unit(d+rng.normal(0,.6,3)))
-    for _ in range([215,270,300][i-1]):  # 葉叢外殼：一根根帶葉小枝，由內往外伸到樹冠表面，往下包到近地面
-        a=rng.random()*6.283; e=math.asin(rng.random()**.85); f=rng.uniform(.74,1.03)*(1+.16*noise.noise(Vector((math.cos(a)*2+i,math.sin(a)*2,e*2)))); o_=V3(math.cos(a)*math.cos(e)*Rx,math.sin(a)*math.cos(e)*Ry,Hs*(.10+.80*math.sin(e))); p1=o_*f; p0=o_*f*rng.uniform(.62,.78)+V3(0,0,-.05*Hs)+rng.normal(0,.02,3); pm=(p0+p1)/2+rng.normal(0,.012,3)+V3(0,0,.010); d=unit(p1-p0); SPR.append(np.array([p0,pm,p1])); sw=unit(np.cross(d,V3(0,0,1)+rng.normal(0,.3,3)))
-        for q in range(7): t=.30+.70*q/6; b=p0*(1-t)+p1*t+(pm-(p0+p1)/2)*(1-abs(2*t-1)); P.append(b); D.append(d*(.7 if q<6 else 1.5)+sw*(1 if q%2 else -1)*(.8 if q<6 else .1)+rng.normal(0,.22,3)+V3(0,0,-.10))
-    for _ in range([26,34,38][i-1]):  # 從雪團之間穿出來的帶葉細枝
-        a=rng.random()*6.283; e=math.asin(rng.uniform(.35,1.)); o_=V3(math.cos(a)*math.cos(e)*Rx,math.sin(a)*math.cos(e)*Ry,Hs*(.10+.80*math.sin(e))); d=unit(o_*V3(1,1,1.5)+rng.normal(0,.12,3)); p0=o_*.72; p1=o_*1.0+d*rng.uniform(.07,.16); pm=(p0+p1)/2+rng.normal(0,.014,3); SPR.append(np.array([p0,pm,p1])); sw=unit(np.cross(d,rng.normal(0,1,3)))
-        for q in range(6): t=.62+.38*q/5; P.append(pm*(2-2*t)+p1*(2*t-1)); D.append(d*(.8 if q<5 else 1.5)+sw*(1 if q%2 else -1)*(.8 if q<5 else .1)+rng.normal(0,.2,3))
     lf=leaves('lf',P,D,rng.uniform(.028,.050,len(P)),rng.uniform(.010,.0155,len(P)),rng,['leaf_dark','leaf_green','leaf_dark'][i-1])
-    tw=tubes('tw',A,AR,3,'bark'); sl=[k for k in range(len(A)) if A[k][-1][2]>.5*Hs and rng.random()<.35]; ts=tubes('ts',[A[k] for k in sl],[AR[k]*.8+.0006 for k in sl],4,'snow',.8,.75); tw2=tubes('tw2',SPR,np.tile([.0026,.0019,.0010],(len(SPR),1)),3,'bark')
+    tw=tubes('tw',A,AR,3,'bark'); sl=[k for k in range(len(A)) if A[k][-1][2]>.5*Hs and rng.random()<.35 and min(float(unit(A[k][q_+1]-A[k][q_])@unit(A[k][q_+2]-A[k][q_+1])) for q_ in range(len(A[k])-2))>.72 and np.linalg.norm(A[k][-1]/np.array([Rx,Ry,Hs]))<1.12 and max(abs(float(unit(A[k][q_+1]-A[k][q_])[2])) for q_ in range(len(A[k])-1))<.80]   # 折得太急、伸出樹冠太遠或接近垂直的不要，近看像髮夾或白棒
+    ts=tubes('ts',[A[k] for k in sl],[AR[k]*.8+.0006 for k in sl],4,'snow',.8,.75); tw2=tubes('tw2',SPR,np.tile([.0026,.0019,.0010],(len(SPR),1)),3,'bark')
     return finish(f'shrub_snow_{i}',[sn,lf,tw,ts,tw2])
 def branchy(rng,p,d,l,r,lv,mx,out,k=6,droop=0.,spread=.55,nk=(3,5),wob=.13,up=.05,shr=(.55,.80)):
     path=[p]; q=np.array(p,float); dd=unit(d); 
