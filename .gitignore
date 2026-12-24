@@ -5,3 +5,38 @@ tools/raw/
 *.blend1
 __pycache__/
 .gpu.lock
+
+# 只留在本機：製作過程的筆記、參考圖與檢查工具
+/CHECKLIST.md
+/GOAL.txt
+/PROGRESS.md
+/START_TIME*.txt
+/TASK.md
+/ref/
+/reuse/
+/truth/
+/tools/cmp.py
+/tools/elapsed.sh
+/tools/fill_checklist.py
+/tools/measure.py
+/tools/motion.py
+/tools/probe.mjs
+/tools/run.sh
+/tools/start_check.mjs
+/tools/truth.py
+/tools/variants.py
+/tools/warm_check.js
+
+# 截圖可以上傳；以下除外
+# 過程圖：GitHub Pages 整站上限 1 GB，全部上傳會超過
+/shots/[pqr][0-9]*
+/shots/dbg/
+/shots/bake/
+/shots/models/
+/shots/*.png
+/shots/*.jpg
+/shots/*.txt
+# 拼了參考圖 ref/main.png 的截圖
+/shots/**/side.png
+/shots/**/*_vs_ref.png
+/shots/overlay_layout.png
