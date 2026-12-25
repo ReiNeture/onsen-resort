@@ -1,0 +1,1215 @@
+{
+ "_說明": {
+  "座標": "three.js 世界座標 [x, y, z]，公尺",
+  "gain": "音量 dB（ref 距離內的音量；實際響度＝候選檔的 lufs＋gain）",
+  "ref": "開始衰減的距離 m",
+  "max": "完全聽不到的距離 m",
+  "interval": "隨機間隔秒數 [最短, 最長]",
+  "vary": "每次隨機變小的幅度 dB",
+  "space": "indoor 室內／outdoor 室外",
+  "kind": "同一種聲音，計算「同時聽得清楚的種類」時算一種",
+  "use": "目前採用的候選 id",
+  "play": "false＝備用素材，本輪不播放",
+  "boost": "全部聲音再加大的 dB；bedBoost 是沒有座標的背景（風聲、室內底噪）用的，刻意只加一半",
+  "limiter": "最後一級限制器，避免破音；ceiling 是輸出絕對上限 0～1",
+  "settingsVersion": "改了預設音量就加 1，瀏覽器記住的舊音量才會作廢",
+  "master": "maxClear 最多幾種循環聲同時清楚；其餘壓到最大聲以下 clearWithinDb；bedYield 背景讓位給近處聲音的 dB，但最多只壓 bedDuckMax；floorDb 低於此響度就停播；eventGap 隨機音效之間至少隔幾秒",
+  "zones": "本館各房間：box 是本館本地座標 [x 起迄, 往室內 d 起迄, 高 z 起迄]；open 是通往室外的開放程度 0～1，openShut 是障子關上時",
+  "candidates": "由 tools/build_audio.py 從 tools/audio_sources.json 更新，其餘欄位可直接手改"
+ },
+ "pad": 0.25,
+ "master": {
+  "volume": 0.7,
+  "boost": 14.3,
+  "bedBoost": 8.3,
+  "limiter": {"threshold": -5, "knee": 4, "ratio": 20, "attack": 0.002, "release": 0.18, "makeup": -2.8, "ceiling": 0.95},
+  "settingsVersion": 2,
+  "fadeIn": 3,
+  "hiddenFade": 1.2,
+  "muteFade": 0.4,
+  "updateHz": 20,
+  "smooth": 0.25,
+  "floorDb": -76,
+  "maxClear": 3,
+  "clearWithinDb": 13,
+  "bedYield": 8,
+  "bedDuckMax": 7,
+  "duckSmooth": 1.2,
+  "eventGap": 5
+ },
+ "air": {"metres": 22, "minHz": 900},
+ "occlusion": {"closedDb": -24, "closedHz": 420, "curve": 0.6, "nextRoom": 0.45},
+ "reverb": {"seconds": 0.42, "preDelay": 0.006, "toneHz": 3800, "indoor": 0.22, "outdoor": 0},
+ "zoneEdge": 1.2,
+ "zones": [
+  {"name": "玄關", "box": [-1.8, 1.8, 0, 2.2, -0.5, 3.3], "open": 0.55},
+  {"name": "大廳", "box": [-3.4, 3.6, 2.2, 4, -0.5, 3.3], "open": 0.25},
+  {"name": "帳場", "box": [-3.4, -1.8, 0, 2.2, -0.5, 3.3], "open": 0.25},
+  {"name": "囲炉裏間", "box": [-3.4, 1.6, 4, 8.2, -0.5, 3.3], "open": 0.1},
+  {"name": "走道", "box": [1.6, 3.6, 4, 8.2, -0.5, 3.3], "open": 0.15},
+  {"name": "十疊和室", "box": [3.6, 9.05, 1.5, 5.14, -0.5, 3.3], "open": 0.5, "openShut": 0.16},
+  {"name": "廣緣", "box": [3.6, 10, 0, 1.5, -0.5, 3.3], "open": 0.7},
+  {"name": "和室後方", "box": [3.6, 10, 5.14, 8.2, -0.5, 3.3], "open": 0.05}
+ ],
+ "sounds": [
+  {
+   "id": "stream",
+   "name": "溪流",
+   "where": "沿河五處",
+   "kind": "stream",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": -4,
+   "ref": 3,
+   "max": 45,
+   "positions": [
+    {"name": "溪流 庭園段", "p": [-2.2, -0.5, 0]},
+    {"name": "溪流 岩風呂旁", "p": [-3.6, -0.5, -7.4]},
+    {"name": "溪流 拱橋下", "p": [-6.4, -0.5, -16.6]},
+    {"name": "溪流 足湯旁", "p": [-7.2, -0.5, -23]},
+    {"name": "溪流 上游", "p": [-6.9, -0.5, -33]}
+   ],
+   "use": "st_romo",
+   "candidates": [
+    {
+     "id": "st_romo",
+     "files": ["stream__st_romo.ogg"],
+     "lufs": -26.0,
+     "title": "romo-StreamAmbientROMO52516BlackCanyonTrailFinal1",
+     "recording": "romo-StreamAmbientROMO52516BlackCanyonTrailFinal1.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm"
+    },
+    {
+     "id": "st_high",
+     "files": ["stream__st_high.ogg"],
+     "lufs": -26.0,
+     "title": "Stream on the Slopes of Tromsdalstinden / Sálašoaivi  in North Norway / Sápmi - First mountain stream",
+     "recording": "HighStream1.wav",
+     "author": "anguscarlyle",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_65128_75222"
+    },
+    {
+     "id": "st_acham",
+     "files": ["stream__st_acham.ogg"],
+     "lufs": -26.0,
+     "title": "Simmerath, Deutschland - Bachplätschern / brook rippling",
+     "recording": "ZOOM0004BachamSchpfungspfad.WAV",
+     "author": "Matthes",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_21935_25485"
+    }
+   ]
+  },
+  {
+   "id": "iwa_spout",
+   "name": "岩風呂 竹管出水",
+   "where": "岩風呂上池",
+   "kind": "iwa_spout",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": 1,
+   "ref": 1.6,
+   "max": 14,
+   "positions": [{"name": "岩風呂 竹管", "p": [3.05, 1.3, -7.11]}],
+   "use": "fo_toul",
+   "candidates": [
+    {
+     "id": "fo_toul",
+     "files": ["iwa_spout__fo_toul.ogg"],
+     "lufs": -26.0,
+     "title": "Fountain in toulouse.ogg",
+     "recording": "Fountain in toulouse.ogg",
+     "author": "aldor",
+     "license": "公有領域",
+     "page": "https://commons.wikimedia.org/wiki/File:Fountain_in_toulouse.ogg"
+    },
+    {
+     "id": "st_bach",
+     "files": ["iwa_spout__st_bach.ogg"],
+     "lufs": -26.0,
+     "title": "2024-07-26 Molln (Oberösterreich) Bachlauf plätschert (Krumme Steyerling bei Piesslingerstraße).wav",
+     "recording": "2024-07-26 Molln (Oberösterreich) Bachlauf plätschert (Krumme Steyerling bei Piesslingerstraße).wav",
+     "author": "DrTrumpet",
+     "license": "CC0 1.0",
+     "page": "https://commons.wikimedia.org/wiki/File:2024-07-26_Molln_(Ober%C3%B6sterreich)_Bachlauf_pl%C3%A4tschert_(Krumme_Steyerling_bei_Piesslingerstra%C3%9Fe).wav"
+    }
+   ]
+  },
+  {
+   "id": "iwa_spill",
+   "name": "岩風呂 上池落到下池",
+   "where": "岩風呂上下池之間",
+   "kind": "iwa_spill",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": -3,
+   "ref": 2.2,
+   "max": 26,
+   "positions": [{"name": "岩風呂 落水", "p": [1.05, 0.85, -5.77]}],
+   "use": "fa_britna",
+   "candidates": [
+    {
+     "id": "fa_britna",
+     "files": ["iwa_spill__fa_britna.ogg"],
+     "lufs": -26.0,
+     "title": "5222 Selce, Slovenija - Small waterfall from Britna stream",
+     "recording": "PotokslapaBritna.mp3",
+     "author": "Bojan Marusic",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_47314_53761"
+    },
+    {
+     "id": "fa_monte",
+     "files": ["iwa_spill__fa_monte.ogg"],
+     "lufs": -26.0,
+     "title": "Sospirolo, Venetien, Italien - Monte Gena Small Waterfall",
+     "recording": "26081101391556.wav",
+     "author": "t.fille",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_73066_85299"
+    },
+    {
+     "id": "fa_swin",
+     "files": ["iwa_spill__fa_swin.ogg"],
+     "lufs": -26.0,
+     "title": "Swindale - Waterfall (two close mics)",
+     "recording": "Swindalewaterfallcloseup.wav",
+     "author": "Justin Bennett",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_64815_74846"
+    }
+   ]
+  },
+  {
+   "id": "hinoki_spout",
+   "name": "檜風呂 注水",
+   "where": "檜風呂",
+   "kind": "hinoki_spout",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": 1,
+   "ref": 1.5,
+   "max": 12,
+   "positions": [{"name": "檜風呂 注水口", "p": [12.18, 2.31, 0.44]}],
+   "use": "sp_tub",
+   "candidates": [
+    {
+     "id": "sp_tub",
+     "files": ["hinoki_spout__sp_tub.ogg"],
+     "lufs": -26.0,
+     "title": "Red Library: Water 2",
+     "recording": "R27-10-Water Pours into Tub.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Water_2"
+    },
+    {
+     "id": "sp_pour",
+     "files": ["hinoki_spout__sp_pour.ogg"],
+     "lufs": -26.0,
+     "title": "Water flowing pouring trickling.ogg",
+     "recording": "Water flowing pouring trickling.ogg",
+     "author": "stephan",
+     "license": "公有領域",
+     "page": "https://commons.wikimedia.org/wiki/File:Water_flowing_pouring_trickling.ogg"
+    }
+   ]
+  },
+  {
+   "id": "hinoki_overflow",
+   "name": "檜風呂 槽緣溢流",
+   "where": "檜風呂槽緣",
+   "kind": "hinoki_overflow",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": -7,
+   "ref": 1.2,
+   "max": 9,
+   "positions": [{"name": "檜風呂 前緣", "p": [10.51, 2.05, 1.4]}, {"name": "檜風呂 左緣", "p": [10.73, 2.05, -0.51]}],
+   "use": "tr_rinn",
+   "candidates": [
+    {
+     "id": "tr_rinn",
+     "files": ["hinoki_overflow__tr_rinn.ogg"],
+     "lufs": -26.0,
+     "title": "2024-07-26 Molln (Oberösterreich) Rinnsal plätschert bei der Wiese im Wasserschutzgebiet Bräugrabenstraße.wav",
+     "recording": "2024-07-26 Molln (Oberösterreich) Rinnsal plätschert bei der Wiese im Wasserschutzgebiet Bräugrabenstraße.wav",
+     "author": "DrTrumpet",
+     "license": "CC0 1.0",
+     "page": "https://commons.wikimedia.org/wiki/File:2024-07-26_Molln_(Ober%C3%B6sterreich)_Rinnsal_pl%C3%A4tschert_bei_der_Wiese_im_Wasserschutzgebiet_Br%C3%A4ugrabenstra%C3%9Fe.wav"
+    },
+    {
+     "id": "fa_petite",
+     "files": ["hinoki_overflow__fa_petite.ogg"],
+     "lufs": -26.0,
+     "title": "The Municipal District of Bandon-Kinsale, Irlande - Petite cascade sous le pont vers Kilmacsimon Quay",
+     "recording": "ZOOM0019LR20250918221152.WAV",
+     "author": "Aymeric Ducrocq",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_69697_81164"
+    }
+   ]
+  },
+  {
+   "id": "tsubo_spout",
+   "name": "壺湯 細水",
+   "where": "高台三個壺湯",
+   "kind": "tsubo_spout",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": 0,
+   "ref": 1.2,
+   "max": 10,
+   "positions": [{"name": "壺湯 一", "p": [0.23, 5.97, -30.96]}, {"name": "壺湯 二", "p": [1.93, 5.97, -30.06]}, {"name": "壺湯 三", "p": [3.43, 5.97, -31.26]}],
+   "use": "tr_burn",
+   "candidates": [
+    {
+     "id": "tr_burn",
+     "files": ["tsubo_spout__tr_burn.ogg"],
+     "lufs": -26.0,
+     "title": "363120 fractalstudios water-trickle.wav",
+     "recording": "363120 fractalstudios water-trickle.wav",
+     "author": "FractalStudios",
+     "license": "CC0 1.0",
+     "page": "https://commons.wikimedia.org/wiki/File:363120_fractalstudios_water-trickle.wav"
+    },
+    {
+     "id": "sp_g17",
+     "files": ["tsubo_spout__sp_g17.ogg"],
+     "lufs": -26.0,
+     "title": "GOLD TAPE: 53 54 Water",
+     "recording": "G53-17-Water Trickle.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/GOLD_TAPE_53_54_Water"
+    },
+    {
+     "id": "tr_swale",
+     "files": ["tsubo_spout__tr_swale.ogg"],
+     "lufs": -26.0,
+     "title": "Swale.ogg",
+     "recording": "Swale.ogg",
+     "author": "Ksd5",
+     "license": "CC0 1.0",
+     "page": "https://commons.wikimedia.org/wiki/File:Swale.ogg"
+    }
+   ]
+  },
+  {
+   "id": "akayu_falls",
+   "name": "赤湯 階梯落水",
+   "where": "高台赤湯",
+   "kind": "akayu_falls",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": -6,
+   "ref": 1.5,
+   "max": 18,
+   "positions": [{"name": "赤湯 注水", "p": [6.9, 6.62, -32.49]}, {"name": "赤湯 第一階", "p": [7.09, 6.36, -31.57]}, {"name": "赤湯 第二階", "p": [6.15, 6.1, -30.7]}],
+   "use": "fa_chabot",
+   "candidates": [
+    {
+     "id": "fa_chabot",
+     "files": ["akayu_falls__fa_chabot.ogg"],
+     "lufs": -26.0,
+     "title": "Cascade trail creek , Oakland, Ca, lake Chabot - Cascade trail creek",
+     "recording": "CASCADEcascadetrailcreekLakeChabot.mp3",
+     "author": "sidorjak",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_15459_18003"
+    },
+    {
+     "id": "fa_creek",
+     "files": ["akayu_falls__fa_creek.ogg"],
+     "lufs": -26.0,
+     "title": "Holy Transfiguration Monastic Park, Eagle Harbor Township, Michigan, United States - Creek Trail Falls",
+     "recording": "CreekTrailFalls.wav",
+     "author": "Pierrot Desperes",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_73437_85824"
+    },
+    {
+     "id": "st_fs1",
+     "files": ["akayu_falls__st_fs1.ogg"],
+     "lufs": -26.0,
+     "title": "7C45+2P Hollersbach im Pinzgau, Austria - Forest Stream 1",
+     "recording": "ForestStreamI.wav",
+     "author": "htuggle",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_65012_75095"
+    }
+   ]
+  },
+  {
+   "id": "ashiyu_spout",
+   "name": "足湯 注水",
+   "where": "足湯",
+   "kind": "ashiyu_spout",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": 1,
+   "ref": 1.4,
+   "max": 12,
+   "positions": [{"name": "足湯 注水口", "p": [-16.78, 1.03, -20.89]}],
+   "use": "st_fs3",
+   "candidates": [
+    {
+     "id": "st_fs3",
+     "files": ["ashiyu_spout__st_fs3.ogg"],
+     "lufs": -26.0,
+     "title": "6CX6+H6 Hollersbach im Pinzgau, Austria - Forest Stream 3",
+     "recording": "ForestStreamIII.wav",
+     "author": "htuggle",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_65014_75097"
+    },
+    {
+     "id": "tr_bommie",
+     "files": ["ashiyu_spout__tr_bommie.ogg"],
+     "lufs": -26.0,
+     "title": "64 Daventry Rd, Bristol BS4 1DQ, UK - Bommie Trickle from Stream Pool",
+     "recording": "BommieBrook424bit441kHzEDIT.mp3",
+     "author": "Richard Bentley",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_66544_76944"
+    }
+   ]
+  },
+  {
+   "id": "yagura_steam",
+   "name": "源泉櫓 蒸氣",
+   "where": "高台源泉櫓",
+   "kind": "yagura_steam",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": -9,
+   "ref": 1.5,
+   "max": 14,
+   "positions": [{"name": "源泉櫓 蒸氣", "p": [9.2, 8.5, -35.6]}],
+   "use": "stm_fum",
+   "candidates": [
+    {
+     "id": "stm_fum",
+     "files": ["yagura_steam__stm_fum.ogg"],
+     "lufs": -26.0,
+     "title": "yell-NorrisPorcelainBasinFumerole",
+     "recording": "yell-NorrisPorcelainBasinFumerole.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm"
+    },
+    {
+     "id": "stm_growl",
+     "files": ["yagura_steam__stm_growl.ogg"],
+     "lufs": -26.0,
+     "title": "yell-050301NorrisGeyserBasinBlackGrowlerSteamVentBinaural0101",
+     "recording": "yell-050301NorrisGeyserBasinBlackGrowlerSteamVentBinaural0101.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm"
+    }
+   ]
+  },
+  {
+   "id": "yagura_bubble",
+   "name": "源泉櫓 冒泡",
+   "where": "高台源泉櫓",
+   "kind": "yagura_bubble",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": -6,
+   "ref": 1.2,
+   "max": 9,
+   "positions": [{"name": "源泉櫓 湯槽", "p": [9.2, 7.9, -35.6]}],
+   "use": "stm_small",
+   "candidates": [
+    {
+     "id": "stm_small",
+     "files": ["yagura_bubble__stm_small.ogg"],
+     "lufs": -28.0,
+     "title": "yell-NorrisPorcelainBasinFumarolesSmall",
+     "recording": "yell-NorrisPorcelainBasinFumarolesSmall.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm"
+    },
+    {
+     "id": "bu_artist",
+     "files": ["yagura_bubble__bu_artist.ogg"],
+     "lufs": -28.0,
+     "title": "yell-YELLArtistPaintPots141124",
+     "recording": "yell-YELLArtistPaintPots141124.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm"
+    },
+    {
+     "id": "bu_beryl",
+     "files": ["yagura_bubble__bu_beryl.ogg"],
+     "lufs": -28.0,
+     "title": "yell-YELLBerylSpring20150315T45ms013",
+     "recording": "yell-YELLBerylSpring20150315T45ms013.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm"
+    }
+   ]
+  },
+  {
+   "id": "irori_fire",
+   "name": "囲炉裏 炭火",
+   "where": "囲炉裏間地爐",
+   "kind": "irori_fire",
+   "space": "indoor",
+   "loop": true,
+   "interval": null,
+   "gain": 3,
+   "ref": 1.8,
+   "max": 10,
+   "positions": [{"name": "囲炉裏 炭火", "p": [8.33, 1.97, -15.98], "zone": "囲炉裏間"}],
+   "use": "ir_peale",
+   "candidates": [
+    {
+     "id": "ir_peale",
+     "files": ["irori_fire__ir_peale.ogg"],
+     "lufs": -35.3,
+     "title": "yell-YELLPealeCabinWoodstove20160914T15ms",
+     "recording": "yell-YELLPealeCabinWoodstove20160914T15ms.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm"
+    },
+    {
+     "id": "ir_dart",
+     "files": ["irori_fire__ir_dart.ogg"],
+     "lufs": -34.5,
+     "title": "Dartington, Devon, UK - soundcamp2015dartington crackling fire",
+     "recording": "soundcamp2015dartingtoncracklingfire.mp3",
+     "author": "TonyW",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_27776_32009"
+    },
+    {
+     "id": "ir_wood",
+     "files": ["irori_fire__ir_wood.ogg"],
+     "lufs": -34.5,
+     "title": "Firewood Crackling 4-14-2020",
+     "recording": "2020_04_14-20_53_37.flac",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/2020-04-14-20-53-37"
+    }
+   ]
+  },
+  {
+   "id": "kettle",
+   "name": "鐵壺 沸騰",
+   "where": "地爐上的鐵壺",
+   "kind": "kettle",
+   "space": "indoor",
+   "loop": true,
+   "interval": null,
+   "gain": -8,
+   "ref": 1.2,
+   "max": 7,
+   "positions": [{"name": "鐵壺", "p": [8.33, 2.25, -15.98], "zone": "囲炉裏間"}],
+   "use": "ke_daft",
+   "candidates": [
+    {
+     "id": "ke_daft",
+     "files": ["kettle__ke_daft.ogg"],
+     "lufs": -28.0,
+     "title": "Goss - Grove, Boulder, CO, USA - Boiling water",
+     "recording": "daft6117Feb6thA.wav",
+     "author": "daytondaft",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_16770_19512"
+    },
+    {
+     "id": "ke_tin",
+     "files": ["kettle__ke_tin.ogg"],
+     "lufs": -28.0,
+     "title": "Poznan, Kochanowskiego street - kettle warm up/cool down",
+     "recording": "boil.mp3",
+     "author": "maciej janasik",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_40341_46074"
+    }
+   ]
+  },
+  {
+   "id": "wind",
+   "name": "雪夜微風與樹林風聲",
+   "where": "全區室外背景（立體聲）",
+   "kind": "wind",
+   "space": "outdoor",
+   "loop": true,
+   "interval": null,
+   "gain": -12,
+   "ref": null,
+   "max": null,
+   "positions": [],
+   "use": "wi_trnovo",
+   "candidates": [
+    {
+     "id": "wi_trnovo",
+     "files": ["wind__wi_trnovo.ogg"],
+     "lufs": -30.0,
+     "title": "Trnovo, Slovenia - Wind in Trnovo forest",
+     "recording": "Trnovoforestwind.mp3",
+     "author": "Bojan Marusic",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_59135_67863"
+    },
+    {
+     "id": "wi_lgb",
+     "files": ["wind__wi_lgb.ogg"],
+     "lufs": -30.0,
+     "title": "yell-040201LowerGeyserBasinWindInTreesBinaural01011",
+     "recording": "yell-040201LowerGeyserBasinWindInTreesBinaural01011.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm"
+    },
+    {
+     "id": "wi_gem",
+     "files": ["wind__wi_gem.ogg"],
+     "lufs": -30.0,
+     "title": "romo-WindAmbientGemLakeROMO52516Final1",
+     "recording": "romo-WindAmbientGemLakeROMO52516Final1.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm"
+    }
+   ]
+  },
+  {
+   "id": "room",
+   "name": "室內底噪",
+   "where": "全區室內背景（立體聲）",
+   "kind": "room",
+   "space": "indoor",
+   "loop": true,
+   "interval": null,
+   "gain": -17.5,
+   "ref": null,
+   "max": null,
+   "positions": [],
+   "use": "in_hotel",
+   "candidates": [
+    {
+     "id": "in_hotel",
+     "files": ["room__in_hotel.ogg"],
+     "lufs": -34.0,
+     "title": "Hotel room serviced. Aldeburgh, UK - Room tone with high gain and outside noises",
+     "recording": "ROOMTONEBRUDENELL309.mp3",
+     "author": "David Pitt",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_73747_86193"
+    },
+    {
+     "id": "in_cabin",
+     "files": ["room__in_cabin.ogg"],
+     "lufs": -34.0,
+     "title": "yell-YELLCabinSoundsWind20160912T032",
+     "recording": "yell-YELLCabinSoundsWind20160912T032.mp3",
+     "author": "National Park Service",
+     "license": "公有領域",
+     "page": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm"
+    }
+   ]
+  },
+  {
+   "id": "snowfall",
+   "name": "樹枝或屋頂落雪",
+   "where": "樹下與屋簷下",
+   "kind": "snowfall",
+   "space": "outdoor",
+   "loop": false,
+   "interval": [28, 78],
+   "vary": 4,
+   "gain": -7,
+   "ref": 3,
+   "max": 40,
+   "positions": [
+    {"name": "五葉松", "p": [0.4, 2.0, -12.4]},
+    {"name": "杉木 入口", "p": [-11.6, 3, -13.6]},
+    {"name": "枯木 河邊", "p": [-6.35, 1.5, -4.45]},
+    {"name": "枯木 橋邊", "p": [-3.6, 1.5, -13.5]},
+    {"name": "枯木 足湯後", "p": [-11, 1.5, -25.5]},
+    {"name": "枯木 庭園", "p": [4.4, 2, 4.9]},
+    {"name": "杉木 後山", "p": [-18.6, 3, -28.4]},
+    {"name": "本館 下屋簷", "p": [4.1, 1.95, -7.3]},
+    {"name": "檜風呂 屋頂", "p": [8.37, 1.85, 0.5]},
+    {"name": "足湯 屋頂", "p": [-12.86, 0.82, -19.63]}
+   ],
+   "use": "sn_body",
+   "candidates": [
+    {
+     "id": "sn_body",
+     "files": ["snowfall__sn_body_1.ogg", "snowfall__sn_body_2.ogg", "snowfall__sn_body_3.ogg", "snowfall__sn_body_4.ogg"],
+     "lufs": -23.0,
+     "title": "SSE Library: SNOW",
+     "recording": "IMPACT/SNOWImpt_Body falls in hard snow_CS_USC.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/SSE_Library_SNOW"
+    },
+    {
+     "id": "sn_spruce",
+     "files": ["snowfall__sn_spruce_1.ogg", "snowfall__sn_spruce_2.ogg", "snowfall__sn_spruce_3.ogg"],
+     "lufs": -23.0,
+     "title": "Hastings County Rd 62, Maynooth ON K0L 2S0 Canada - Snow Melt from Red Spruce",
+     "recording": "MetaSnowMeltApr123copy.wav",
+     "author": "Elizabeth Chitty",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_59756_68600"
+    },
+    {
+     "id": "sn_sumava",
+     "files": ["snowfall__sn_sumava_1.ogg", "snowfall__sn_sumava_2.ogg"],
+     "lufs": -23.0,
+     "title": "Červená 43, 341 92 Kašperské Hory, Czechia - Sumava_snow falling from trees",
+     "recording": "Sumavasnowfallingnexttostream2018Winter.wav",
+     "author": "Virgilio Oliveira",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_47454_53926"
+    }
+   ]
+  },
+  {
+   "id": "eave_drip",
+   "name": "屋簷滴水",
+   "where": "屋簷正下方",
+   "kind": "eave_drip",
+   "space": "outdoor",
+   "loop": false,
+   "interval": [24, 72],
+   "vary": 4,
+   "gain": -12,
+   "ref": 1.5,
+   "max": 14,
+   "positions": [
+    {"name": "本館 簷下左", "p": [0.98, 1.65, -13.7]},
+    {"name": "本館 簷下中", "p": [3.58, 1.65, -9.2]},
+    {"name": "本館 簷下右", "p": [6.03, 1.65, -4.95]},
+    {"name": "檜風呂 簷下", "p": [10.62, 1.65, 3.59]},
+    {"name": "足湯 簷下", "p": [-15.38, 0.72, -19.58]}
+   ],
+   "use": "dr_sill",
+   "candidates": [
+    {
+     "id": "dr_sill",
+     "files": ["eave_drip__dr_sill_1.ogg", "eave_drip__dr_sill_2.ogg", "eave_drip__dr_sill_3.ogg", "eave_drip__dr_sill_4.ogg", "eave_drip__dr_sill_5.ogg"],
+     "lufs": -23.2,
+     "title": "M. Valančiaus g. 24, Kaunas, Lithuania - Melting ice dripping",
+     "recording": "ZOOM0001TrLR20210424073314.WAV",
+     "author": "Marius Paulikas",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_53004_60572"
+    },
+    {
+     "id": "dr_deck",
+     "files": ["eave_drip__dr_deck_1.ogg", "eave_drip__dr_deck_2.ogg", "eave_drip__dr_deck_3.ogg", "eave_drip__dr_deck_4.ogg"],
+     "lufs": -23.5,
+     "title": "Alytus, Alytus County, Lithuania - Melting snow droplets",
+     "recording": "DailidesdidysisezereliswaterfrontdropletsEM2720103261358.wav",
+     "author": "Martynas Baranauskas",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_71244_83103"
+    },
+    {
+     "id": "dr_g16",
+     "files": ["eave_drip__dr_g16_1.ogg", "eave_drip__dr_g16_2.ogg", "eave_drip__dr_g16_3.ogg"],
+     "lufs": -23.0,
+     "title": "GOLD TAPE: 53 54 Water",
+     "recording": "G53-16-Water Drip.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/GOLD_TAPE_53_54_Water"
+    }
+   ]
+  },
+  {
+   "id": "creak",
+   "name": "木造房屋吱嘎",
+   "where": "本館樑柱",
+   "kind": "creak",
+   "space": "indoor",
+   "loop": false,
+   "interval": [32, 80],
+   "vary": 4,
+   "gain": -15,
+   "ref": 1.5,
+   "max": 13,
+   "positions": [
+    {"name": "囲炉裏間 樑", "p": [6.18, 4.45, -16.7], "zone": "囲炉裏間"},
+    {"name": "囲炉裏間 柱", "p": [10.64, 3.75, -14.77], "zone": "囲炉裏間"},
+    {"name": "大廳 樑", "p": [7.37, 4.35, -11.04], "zone": "大廳"},
+    {"name": "和室 天花", "p": [11.55, 4.35, -7.8], "zone": "十疊和室"},
+    {"name": "廣緣 樑", "p": [8.23, 4.25, -4.95], "zone": "廣緣"}
+   ],
+   "use": "cr_r29",
+   "candidates": [
+    {
+     "id": "cr_r29",
+     "files": ["creak__cr_r29_1.ogg", "creak__cr_r29_2.ogg", "creak__cr_r29_3.ogg", "creak__cr_r29_4.ogg", "creak__cr_r29_5.ogg"],
+     "lufs": -23.0,
+     "title": "Red Library: Creaks",
+     "recording": "R29-31-Slow Wood Floor Creaks.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Creaks"
+    },
+    {
+     "id": "cr_wc",
+     "files": ["creak__cr_wc_1.ogg", "creak__cr_wc_2.ogg", "creak__cr_wc_3.ogg", "creak__cr_wc_4.ogg", "creak__cr_wc_5.ogg"],
+     "lufs": -23.1,
+     "title": "Šlavantai, Lithuania - Outdoor toilet cabin creaking in the wind",
+     "recording": "TualetasSlavantai202065.wav",
+     "author": "paulikasmarius",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_49557_56510"
+    },
+    {
+     "id": "cr_r23",
+     "files": ["creak__cr_r23_1.ogg", "creak__cr_r23_2.ogg", "creak__cr_r23_3.ogg", "creak__cr_r23_4.ogg", "creak__cr_r23_5.ogg"],
+     "lufs": -23.0,
+     "title": "Red Library: Creaks",
+     "recording": "R23-02-Creaky Wooden Floor 2.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Creaks"
+    }
+   ]
+  },
+  {
+   "id": "noren",
+   "name": "暖簾擺動",
+   "where": "玄關暖簾",
+   "kind": "noren",
+   "space": "outdoor",
+   "loop": false,
+   "interval": [26, 74],
+   "vary": 4,
+   "gain": -14,
+   "ref": 1.2,
+   "max": 9,
+   "positions": [{"name": "玄關 暖簾", "p": [2.41, 3.65, -11.52]}],
+   "use": "no_heavy",
+   "candidates": [
+    {
+     "id": "no_heavy",
+     "files": ["noren__no_heavy_1.ogg", "noren__no_heavy_2.ogg", "noren__no_heavy_3.ogg", "noren__no_heavy_4.ogg", "noren__no_heavy_5.ogg"],
+     "lufs": -23.0,
+     "title": "Red Library: Foley Props 3",
+     "recording": "R26-10-Shaking Heavy Cloth.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Foley_Props_3"
+    },
+    {
+     "id": "no_flap",
+     "files": ["noren__no_flap_1.ogg", "noren__no_flap_2.ogg", "noren__no_flap_3.ogg", "noren__no_flap_4.ogg"],
+     "lufs": -23.2,
+     "title": "Akti Miaouli, Chania 731 32, Greece - flaping in the wind",
+     "recording": "flap.mp3",
+     "author": "maciej janasik",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_38243_43735"
+    }
+   ]
+  },
+  {
+   "id": "owl",
+   "name": "很遠的貓頭鷹",
+   "where": "60～90 公尺外的樹林",
+   "kind": "owl",
+   "space": "outdoor",
+   "loop": false,
+   "interval": [45, 80],
+   "vary": 4,
+   "gain": -15,
+   "ref": 60,
+   "max": 190,
+   "positions": [{"name": "後山林", "p": [28, 24, -88]}, {"name": "河上游", "p": [-32, 18, -86]}, {"name": "對岸林", "p": [-70, 16, -34]}],
+   "use": "ow_colom",
+   "candidates": [
+    {
+     "id": "ow_colom",
+     "files": ["owl__ow_colom_1.ogg", "owl__ow_colom_2.ogg", "owl__ow_colom_3.ogg", "owl__ow_colom_4.ogg"],
+     "lufs": -23.0,
+     "title": "Unnamed Road, 42220 Colombier, France - tawny owl singing",
+     "recording": "MIXPRE090.wav",
+     "author": "jeff42",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_43984_50047"
+    },
+    {
+     "id": "ow_malv",
+     "files": ["owl__ow_malv_1.ogg", "owl__ow_malv_2.ogg", "owl__ow_malv_3.ogg", "owl__ow_malv_4.ogg", "owl__ow_malv_5.ogg"],
+     "lufs": -23.0,
+     "title": "Female Tawny Owl - Malvern Wells Worcestershire, UK",
+     "recording": "FemaleTawnyOwl5am6221.mp3",
+     "author": "david.j.pitt",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_52802_60322"
+    },
+    {
+     "id": "ow_rcarl",
+     "files": ["owl__ow_rcarl_1.ogg"],
+     "lufs": -23.0,
+     "title": "Wind & Tide Playground - Owl",
+     "recording": "Owl20200916161732.mp3",
+     "author": "rcarlberg",
+     "license": "Public Domain Mark 1.0",
+     "page": "https://archive.org/details/aporee_50785_58253"
+    }
+   ]
+  },
+  {
+   "id": "step_snow",
+   "name": "腳步 雪地",
+   "where": "備用",
+   "kind": "step_snow",
+   "space": "outdoor",
+   "loop": false,
+   "interval": null,
+   "play": false,
+   "vary": 3,
+   "gain": -12,
+   "ref": 1.5,
+   "max": 12,
+   "positions": [],
+   "use": "fs_r45",
+   "candidates": [
+    {
+     "id": "fs_r45",
+     "files": [
+      "step_snow__fs_r45_1.ogg",
+      "step_snow__fs_r45_2.ogg",
+      "step_snow__fs_r45_3.ogg",
+      "step_snow__fs_r45_4.ogg",
+      "step_snow__fs_r45_5.ogg",
+      "step_snow__fs_r45_6.ogg"
+     ],
+     "lufs": -23.1,
+     "title": "Red Library: Footsteps 2",
+     "recording": "R10-45-Footsteps in Snow or Outdoor Terrain.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Footsteps_2"
+    },
+    {
+     "id": "fs_r35",
+     "files": [
+      "step_snow__fs_r35_1.ogg",
+      "step_snow__fs_r35_2.ogg",
+      "step_snow__fs_r35_3.ogg",
+      "step_snow__fs_r35_4.ogg",
+      "step_snow__fs_r35_5.ogg",
+      "step_snow__fs_r35_6.ogg"
+     ],
+     "lufs": -23.0,
+     "title": "Red Library: Footsteps 2",
+     "recording": "R10-35-Footsteps in Deep Snow.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Footsteps_2"
+    }
+   ]
+  },
+  {
+   "id": "step_stone",
+   "name": "腳步 石板",
+   "where": "備用",
+   "kind": "step_stone",
+   "space": "outdoor",
+   "loop": false,
+   "interval": null,
+   "play": false,
+   "vary": 3,
+   "gain": -12,
+   "ref": 1.5,
+   "max": 12,
+   "positions": [],
+   "use": "ft_r50",
+   "candidates": [
+    {
+     "id": "ft_r50",
+     "files": [
+      "step_stone__ft_r50_1.ogg",
+      "step_stone__ft_r50_2.ogg",
+      "step_stone__ft_r50_3.ogg",
+      "step_stone__ft_r50_4.ogg",
+      "step_stone__ft_r50_5.ogg",
+      "step_stone__ft_r50_6.ogg"
+     ],
+     "lufs": -23.1,
+     "title": "Red Library: Footsteps 2",
+     "recording": "R10-50-Footsteps On Hard Stone.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Footsteps_2"
+    },
+    {
+     "id": "ft_r05",
+     "files": [
+      "step_stone__ft_r05_1.ogg",
+      "step_stone__ft_r05_2.ogg",
+      "step_stone__ft_r05_3.ogg",
+      "step_stone__ft_r05_4.ogg",
+      "step_stone__ft_r05_5.ogg",
+      "step_stone__ft_r05_6.ogg"
+     ],
+     "lufs": -23.3,
+     "title": "Red Library: Footsteps 1",
+     "recording": "R10-05-Footsteps on Hard Tile Floor.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Footsteps_1"
+    }
+   ]
+  },
+  {
+   "id": "step_bridge",
+   "name": "腳步 木橋",
+   "where": "備用",
+   "kind": "step_bridge",
+   "space": "outdoor",
+   "loop": false,
+   "interval": null,
+   "play": false,
+   "vary": 3,
+   "gain": -12,
+   "ref": 1.5,
+   "max": 12,
+   "positions": [],
+   "use": "fb_r43",
+   "candidates": [
+    {
+     "id": "fb_r43",
+     "files": [
+      "step_bridge__fb_r43_1.ogg",
+      "step_bridge__fb_r43_2.ogg",
+      "step_bridge__fb_r43_3.ogg",
+      "step_bridge__fb_r43_4.ogg",
+      "step_bridge__fb_r43_5.ogg",
+      "step_bridge__fb_r43_6.ogg"
+     ],
+     "lufs": -23.0,
+     "title": "Red Library: Footsteps 2",
+     "recording": "R10-43-Footsteps on Hard Hollow Floor.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Footsteps_2"
+    },
+    {
+     "id": "fb_r09",
+     "files": [
+      "step_bridge__fb_r09_1.ogg",
+      "step_bridge__fb_r09_2.ogg",
+      "step_bridge__fb_r09_3.ogg",
+      "step_bridge__fb_r09_4.ogg",
+      "step_bridge__fb_r09_5.ogg",
+      "step_bridge__fb_r09_6.ogg"
+     ],
+     "lufs": -23.0,
+     "title": "Red Library: Footsteps 1",
+     "recording": "R10-09-Heavy Boots on Wooden Floor.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Footsteps_1"
+    }
+   ]
+  },
+  {
+   "id": "step_wood",
+   "name": "腳步 木地板",
+   "where": "備用",
+   "kind": "step_wood",
+   "space": "indoor",
+   "loop": false,
+   "interval": null,
+   "play": false,
+   "vary": 3,
+   "gain": -12,
+   "ref": 1.5,
+   "max": 12,
+   "positions": [],
+   "use": "fw_r25",
+   "candidates": [
+    {
+     "id": "fw_r25",
+     "files": [
+      "step_wood__fw_r25_1.ogg",
+      "step_wood__fw_r25_2.ogg",
+      "step_wood__fw_r25_3.ogg",
+      "step_wood__fw_r25_4.ogg",
+      "step_wood__fw_r25_5.ogg",
+      "step_wood__fw_r25_6.ogg"
+     ],
+     "lufs": -23.0,
+     "title": "Red Library: Footsteps 1",
+     "recording": "R10-25-Steady Light Steps.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Footsteps_1"
+    },
+    {
+     "id": "fw_r24",
+     "files": [
+      "step_wood__fw_r24_1.ogg",
+      "step_wood__fw_r24_2.ogg",
+      "step_wood__fw_r24_3.ogg",
+      "step_wood__fw_r24_4.ogg",
+      "step_wood__fw_r24_5.ogg",
+      "step_wood__fw_r24_6.ogg"
+     ],
+     "lufs": -23.0,
+     "title": "Red Library: Footsteps 1",
+     "recording": "R10-24-Footsteps on Wooden Floor.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Footsteps_1"
+    },
+    {
+     "id": "fw_r07",
+     "files": ["step_wood__fw_r07_1.ogg", "step_wood__fw_r07_2.ogg", "step_wood__fw_r07_3.ogg", "step_wood__fw_r07_4.ogg"],
+     "lufs": -23.1,
+     "title": "Red Library: Footsteps 4",
+     "recording": "R19-07-Footsteps on wood with Leather.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Footsteps_4"
+    }
+   ]
+  },
+  {
+   "id": "step_tatami",
+   "name": "腳步 榻榻米",
+   "where": "備用（找不到合適的真實錄音）",
+   "kind": "step_tatami",
+   "space": "indoor",
+   "loop": false,
+   "interval": null,
+   "play": false,
+   "vary": 3,
+   "gain": -12,
+   "ref": 1.5,
+   "max": 12,
+   "positions": [],
+   "use": null,
+   "candidates": []
+  },
+  {
+   "id": "shoji_open",
+   "name": "障子拉門 開",
+   "where": "備用",
+   "kind": "shoji_open",
+   "space": "indoor",
+   "loop": false,
+   "interval": null,
+   "play": false,
+   "vary": 3,
+   "gain": -12,
+   "ref": 1.5,
+   "max": 12,
+   "positions": [],
+   "use": "sh_r05",
+   "candidates": [
+    {
+     "id": "sh_r05",
+     "files": ["shoji_open__sh_r05_1.ogg"],
+     "lufs": -23.0,
+     "title": "Red Library: Doors",
+     "recording": "R09-05-Sliding Door.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Doors"
+    },
+    {
+     "id": "sh_g33",
+     "files": ["shoji_open__sh_g33_1.ogg", "shoji_open__sh_g33_2.ogg", "shoji_open__sh_g33_3.ogg"],
+     "lufs": -23.0,
+     "title": "GOLD TAPE: 31 Doors",
+     "recording": "G31-33-Sliding Door.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/GOLD_TAPE_31_Doors"
+    },
+    {
+     "id": "sh_veranda",
+     "files": ["shoji_open__sh_veranda_1.ogg"],
+     "lufs": -23.0,
+     "title": "Sliding door of veranda opening.ogg",
+     "recording": "Sliding door of veranda opening.ogg",
+     "author": "ezwa",
+     "license": "公有領域",
+     "page": "https://commons.wikimedia.org/wiki/File:Sliding_door_of_veranda_opening.ogg"
+    }
+   ]
+  },
+  {
+   "id": "shoji_close",
+   "name": "障子拉門 關",
+   "where": "備用",
+   "kind": "shoji_close",
+   "space": "indoor",
+   "loop": false,
+   "interval": null,
+   "play": false,
+   "vary": 3,
+   "gain": -12,
+   "ref": 1.5,
+   "max": 12,
+   "positions": [],
+   "use": "sh_r06",
+   "candidates": [
+    {
+     "id": "sh_r06",
+     "files": ["shoji_close__sh_r06_1.ogg"],
+     "lufs": -23.0,
+     "title": "Red Library: Doors",
+     "recording": "R09-06-Sliding Door.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/Red_Library_Doors"
+    },
+    {
+     "id": "sh_sselock",
+     "files": ["shoji_close__sh_sselock_1.ogg"],
+     "lufs": -23.0,
+     "title": "SSE Library: DOORS",
+     "recording": "SLIDING/DOORSlid_Sliding wooden door; open close & lock_CS_USC.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/SSE_Library_DOORS"
+    },
+    {
+     "id": "sh_sse",
+     "files": ["shoji_close__sh_sse_1.ogg"],
+     "lufs": -23.0,
+     "title": "SSE Library: DOORS",
+     "recording": "SLIDING/DOORSlid_Sliding wooden door_CHS_USC.wav",
+     "author": "USC Cinema / Sunset Editorial",
+     "license": "CC0 1.0",
+     "page": "https://archive.org/details/SSE_Library_DOORS"
+    }
+   ]
+  }
+ ]
+}

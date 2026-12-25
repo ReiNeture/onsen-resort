@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>宵雪庵 — 音效試聽</title>
+<style>
+:root{--bg:#0b0e14;--line:#262c38;--ink:#e9dfcf;--dim:#9c9688;--amber:#e6a868;--deep:#7a451e}
+@font-face{font-family:Yuji;src:url(public/fonts/YujiSyuku-Regular.ttf)}
+*{box-sizing:border-box}html{background:var(--bg);color:var(--ink);font:15px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif}body{margin:0 auto;max-width:980px;padding:28px 20px 130px}
+h1{font:400 30px/1.3 Yuji,serif;letter-spacing:.18em;margin:0 0 6px}header p{margin:0 0 4px;color:var(--dim);max-width:62ch}
+h2{font:400 21px Yuji,serif;letter-spacing:.12em;margin:44px 0 4px;color:var(--amber)}
+section{padding:18px 0 14px;border-top:1px solid var(--line)}section>.n{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}section h3{font-size:17px;font-weight:600;margin:0}section .w{color:var(--dim);font-size:13px}
+.c{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 12px;align-items:center;padding:9px 10px;margin-top:6px;border:1px solid transparent;border-radius:4px}.c.on{border-color:#e6a86866;background:#e6a8680d}.c.play{background:#e6a86822}
+.c>b{min-width:92px}.c .m{min-width:0}.c .t{overflow-wrap:anywhere}.c .s{font-size:12.5px;color:var(--dim)}a{color:var(--amber)}
+button{font:inherit;font-size:13.5px;color:var(--ink);background:#161b25;border:1px solid #3a4252;border-radius:3px;padding:4px 12px;cursor:pointer}button:hover{border-color:var(--amber)}button.live{background:var(--deep);border-color:var(--amber)}:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.b{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}input[type=radio],input[type=range],input[type=checkbox]{accent-color:var(--amber)}input[type=radio]{width:18px;height:18px;margin:0;cursor:pointer}
+.note{width:100%;margin-top:8px;font:inherit;font-size:13px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:4px 2px}.note::placeholder{color:#7d7a72}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#0f131b;border-top:1px solid var(--line);padding:12px 20px}#bar>div{max-width:940px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#bar label{display:flex;align-items:center;gap:8px;font-size:13.5px}#msg{color:var(--amber);font-size:13.5px;margin-left:auto}
+@media(max-width:640px){.c{grid-template-columns:auto auto 1fr}.c .b{grid-column:1/-1;justify-content:flex-start}}
+</style>
+<header><h1>音效試聽</h1><p>這些片段是看頻譜與數值挑的，沒有人耳聽過。請戴耳機，逐一試聽後在左側圓點選定，最後匯出。</p><p>這裡是檔案的原始聲音，響度已統一；場景裡的遠近、悶化、殘響不包含在內。勾選「用場景音量」可聽實際大小。</p></header>
+<main id="list"></main>
+<div id="bar"><div><button id="stop">全部停止</button><label>音量<input id="vol" type="range" min="0" max="100" value="80"></label><label><input id="real" type="checkbox">用場景音量</label><button id="dl">下載 audio.json</button><button id="cp">複製選擇清單</button><button id="go">帶著選擇開啟場景</button><span id="msg" role="status"></span></div></div>
+<script type="module">
+const $ = i => document.getElementById(i), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; }, C = await (await fetch('public/data/audio.json', { cache: 'no-store' })).json(), KEY = 'onsen_audio_pick', saved = JSON.parse(localStorage.getItem(KEY) || '{}'), pick = {}, note = saved.note || {};
+let ctx, out, live = null; const cache = {}, rows = {};
+for (const s of C.sounds) pick[s.id] = s.candidates.some(c => c.id == saved.pick?.[s.id]) ? saved.pick[s.id] : s.use;
+const save = () => localStorage.setItem(KEY, JSON.stringify({ pick, note })); const say = t => { $('msg').textContent = t; };
+const gain = () => { if (out) out.gain.setTargetAtTime(($('vol').value / 100) ** 2 * (live && $('real').checked ? 10 ** (live.s.gain / 20) : 1), ctx.currentTime, .03); };
+const stop = () => { if (!live) return; const l = live; live = null; l.g.gain.setTargetAtTime(0, ctx.currentTime, .02); l.src.stop(ctx.currentTime + .15); l.btn.classList.remove('live'); l.row.classList.remove('play'); };
+async function play(s, c, f, btn, row, mode) { const same = live?.btn == btn; stop(); if (same) return; ctx ??= new AudioContext(); if (!out) { out = ctx.createGain(); out.connect(ctx.destination); } ctx.resume();
+  let b; try { b = cache[f] ??= await ctx.decodeAudioData(await (await fetch('public/audio/' + f)).arrayBuffer()); } catch (e) { say('無法播放 ' + f + '：' + e.message); return; }
+  stop(); const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.connect(g).connect(out); const l = live = { s, src, g, btn, row }, pad = s.loop ? C.pad : 0, end = b.duration - pad; if (mode != 'once') { src.loop = true; src.loopStart = pad; src.loopEnd = end; } gain(); g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, .01);
+  src.start(0, mode == 'seam' ? end - 4 : pad); btn.classList.add('live'); row.classList.add('play'); say(mode == 'seam' ? `4 秒後經過接縫：${c.id}` : `${s.name}：${c.id}`); src.onended = () => { if (live == l) stop(); }; }
+const groups = [['持續循環', s => s.loop && s.positions.length], ['全區背景', s => s.loop && !s.positions.length], ['偶爾隨機出現', s => !s.loop && s.play !== false], ['備用素材（本輪不播放）', s => s.play === false]];
+for (const [title, f] of groups) { $('list').append(el('h2', { textContent: title })); for (const s of C.sounds.filter(f)) {
+  const sec = el('section', {}, el('div', { className: 'n' }, el('h3', { textContent: s.name }), el('span', { className: 'w', textContent: [s.where, s.space == 'indoor' ? '室內' : '室外', s.max ? `${s.max} 公尺外聽不到` : '', s.interval ? `隨機間隔 ${s.interval.join('～')} 秒` : ''].filter(Boolean).join('・') }))); rows[s.id] = [];
+  if (!s.candidates.length) sec.append(el('p', { className: 'w', textContent: '沒有找到合適的真實錄音。' }));
+  for (const c of s.candidates) { const row = el('div', { className: 'c' }), r = el('input', { type: 'radio', name: s.id, checked: pick[s.id] == c.id, ariaLabel: `選定 ${s.name} ${c.id}` }); r.onchange = () => { pick[s.id] = c.id; save(); mark(s); say(`${s.name} 選定 ${c.id}`); }; const bs = el('div', { className: 'b' }), B = (t, m, file, tip) => { const b = el('button', { textContent: t, title: tip || '' }); b.onclick = () => play(s, c, file, b, row, m); bs.append(b); };
+    if (s.loop) { B('循環播放', 'loop', c.files[0]); B('聽接縫', 'seam', c.files[0], '從接縫前 4 秒開始'); } else c.files.forEach((x, i) => B(String(i + 1), 'once', x, '播放變化 ' + (i + 1)));
+    row.append(r, el('b', { textContent: c.id }), el('div', { className: 'm' }, el('div', { className: 't', textContent: c.title }), el('div', { className: 's' }, `${c.author}・${c.license}・`, el('a', { href: c.page, target: '_blank', rel: 'noopener', textContent: '來源頁' }))), bs); rows[s.id].push([c.id, row]); sec.append(row); }
+  const nt = el('input', { className: 'note', placeholder: '備註（例如：第 3 個太尖、整體太大聲）', value: note[s.id] || '', ariaLabel: s.name + ' 備註' }); nt.oninput = () => { if (nt.value) note[s.id] = nt.value; else delete note[s.id]; save(); }; sec.append(nt); $('list').append(sec); mark(s); } }
+function mark(s) { for (const [id, r] of rows[s.id]) r.classList.toggle('on', pick[s.id] == id); }
+const inline = (v, d = 0) => { const o = JSON.stringify(v), p = ' '.repeat(d + 1); if (o.length < 150 || typeof v != 'object' || !v) return o; return Array.isArray(v) ? '[\n' + v.map(x => p + inline(x, d + 1)).join(',\n') + '\n' + ' '.repeat(d) + ']' : '{\n' + Object.entries(v).map(([k, x]) => `${p}${JSON.stringify(k)}: ${inline(x, d + 1)}`).join(',\n') + '\n' + ' '.repeat(d) + '}'; };
+const result = () => ({ ...C, sounds: C.sounds.map(s => ({ ...s, use: pick[s.id], ...(note[s.id] ? { note: note[s.id] } : {}) })) });
+$('dl').onclick = () => { const a = el('a', { href: URL.createObjectURL(new Blob([inline(result()) + '\n'], { type: 'application/json' })), download: 'audio.json' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e3); say('已下載。覆蓋 public/data/audio.json 就會套用'); };
+$('cp').onclick = async () => { const t = C.sounds.filter(s => s.candidates.length).map(s => `${s.name}（${s.id}）：${pick[s.id]}${pick[s.id] != s.use ? '  ← 改' : ''}${note[s.id] ? '  備註：' + note[s.id] : ''}`).join('\n'); try { await navigator.clipboard.writeText(t); say('已複製，可以直接貼給我'); } catch { prompt('請手動複製', t); } };
+$('go').onclick = () => window.open('index.html?pick=' + C.sounds.filter(s => pick[s.id] && pick[s.id] != s.use).map(s => s.id + ':' + pick[s.id]).join(',')); $('stop').onclick = () => { stop(); say(''); }; $('vol').oninput = $('real').onchange = gain; window.__pv = { C, pick, result, get live() { return live; }, get ctx() { return ctx; } };
+</script></html>

@@ -37,13 +37,18 @@
 
 | 想做的事 | 操作 |
 |---|---|
-| 環顧四周 | 按住滑鼠拖曳 |
+| 環顧四周 | 點一下畫面，游標會隱藏，直接移動滑鼠（觸控螢幕：手指拖曳） |
+| 叫回游標 | 按 Esc，就能按按鈕、調音量；再點畫面繼續環顧 |
 | 拉近、拉遠 | 滑鼠滾輪 |
 | 移動 | W 前、S 後、A 左、D 右 |
 | 上升、下降 | E、Q |
 | 走快一點 | 按住左邊的 Shift |
 
 滑鼠幾秒不動，按鈕會自動淡出；動一下滑鼠就會回來。
+
+**聲音**
+
+第一次點擊畫面後開始播放。右下角可以靜音和調音量，下次開啟會記住。建議戴耳機，聽得出左右與遠近。
 
 ## 打不開時
 
@@ -82,27 +87,37 @@
 | `freeze=1` | 動畫靜止，讓截圖可以重現 |
 | `ui=0` | 隱藏介面 |
 | `dpr` | 解析度倍率上限，預設 1 |
+| `audio=0` | 完全不載入聲音 |
+| `pick` | 暫時換用其他音效候選，例如 `?pick=stream:st_high,owl:ow_malv` |
 
 例：`http://localhost:5178/?view=hero&seed=1&time=20&freeze=1&ui=0`
+
+### 環境音效
+
+- 所有設定在 `public/data/audio.json`（座標、音量、衰減距離、間隔、房間遮蔽、採用的候選），改完重新整理就生效。開頭的 `_說明` 解釋每個欄位。
+- 試聽與挑選：開著 `npm start`，打開 http://localhost:5178/audio_preview.html 。選好後按「下載 audio.json」，覆蓋 `public/data/audio.json`。
+- 換或加錄音：在 `tools/audio_sources.json` 加一筆，原始檔放 `tools/raw/audio/<id>/src.wav`，執行 `python tools/build_audio.py <id>`。會產生 `audio_master/`（母帶 WAV，不進版本庫）和 `public/audio/`（網頁用 Opus），並更新 `audio.json` 的候選清單。
+- 原始錄音不在專案裡：`python tools/fetch_audio.py` 重新下載（約 0.8 GB）。需要的套件：numpy、scipy、soundfile、soxr、av。
+- 檢查：`node tools/audio_check.mjs 5178 files`（解碼、峰值、接縫）、`play`（播放控制與輸出峰值）、`events`（隨機間隔，約 7 分鐘），`node tools/audio_levels.mjs`（沿導覽計算各種聲音的響度）。
 
 ### 重建模型的順序
 
 Python 腳本一律用 `tools/pyenv/Scripts/python <腳本>` 執行（Python 3.11、bpy 5.0.1），在專案根目錄下指令。
 
-1. `node tools/fetch_polyhaven.mjs`：下載素材（Poly Haven、ambientCG），再執行 `tools/pack_tex.py` 和 `tools/pack_leaves.py` 整理成 `public/tex`（這兩支讀下載檔，加 `-I` 執行）
+1. `node tools/fetch_polyhaven.mjs`：下載素材（Poly Haven、ambientCG），再執行 `tools/pack_tex.py` 和 `tools/pack_leaves.py`、`tools/pack_needles.py` 整理成 `public/tex`（這三支讀下載檔，加 `-I` 執行）
 2. `tools/layout.py`：產生 `layout.json`
 3. `tools/lib/onsen.py`：產生 `materials.json`
 4. `tools/build_ryokan.py`，再 `tools/build_interior.py`
 5. `tools/build_onsen.py`
 6. `tools/build_baths.py bridge hinoki terrace ashiyu`（要在第 5 步之後；不加參數只會建橋）
 7. `tools/build_lanterns.py`、`tools/build_plants.py`、`tools/build_garden.py`
-8. `tools/lod.py`：產生遠景用的簡化模型
+8. `tools/lod.py`：產生遠景用的簡化模型（灌木的 `_lod`、`_far` 由 `tools/build_plants.py` 直接產生）
 9. `tools/terrain.py`：地形
 10. `node tools/tour_path.mjs`：需要先開著 `npm start`
 11. `tools/collision.py`：碰撞資料，並檢查導覽路徑的淨空
 12. `tools/bake_gi.py a b`：烘焙室內與全區的間接光
 
-檢查工具：`node tools/tour_run.mjs` 從頭播完導覽並測所有按鈕，`node tools/check_launch.mjs <資料夾>` 測啟動檔，`tools/mesh_audit.py` 找減面碎片和懸空礎石，`sh tools/views9.sh <資料夾>` 拍九個固定視角，`node tools/tri_report.mjs [對照資料夾]` 列出各模型面數。
+檢查工具：`node tools/tour_run.mjs` 從頭播完導覽並測所有按鈕（加 `--q=audio=0` 可比較關掉聲音的 fps），`node tools/check_launch.mjs <資料夾>` 測啟動檔，`tools/mesh_audit.py` 找減面碎片和懸空礎石，`sh tools/views9n.sh <資料夾>` 拍六個主視角與三個植栽近景，`node tools/tri_report.mjs [對照資料夾]` 列出各模型面數。
 
 準備工具：`npm install` 安裝 `node_modules`；在 `tools/pyenv` 建 Python 3.11 虛擬環境，安裝 bpy 5.0.1、numpy 1.26.4、scipy 1.17.1、pillow 13.0.0；第 1 步會把素材下載到 `tools/raw`。
 

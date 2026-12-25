@@ -242,10 +242,22 @@ def lumps(C,R,vox=.022,smooth=3,A=None,amp=.012,freq=9.,sub=2,maxtris=None,seed=
     return bake_mods(o,maxtris)
 def bake_mods(o,maxtris=None):
     if o.modifiers: dg=bpy.context.evaluated_depsgraph_get(); dg.update(); me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data=me
-    me=o.data; t=sum(len(p.vertices)-2 for p in me.polygons)
+    me=o.data; me.validate(); t=sum(len(p.vertices)-2 for p in me.polygons)
     if maxtris and t>maxtris:
         d=o.modifiers.new('d','DECIMATE'); d.ratio=maxtris/t; dg=bpy.context.evaluated_depsgraph_get(); dg.update(); me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data=me
     me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); box_uv(o); return o
 def box_uv(o,scale=1.):
     me=o.data; uv=me.uv_layers.active or me.uv_layers.new(name='UVMap'); nl=len(me.loops); v=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',v); v=v.reshape(-1,3); li=np.empty(nl,np.int32); me.loops.foreach_get('vertex_index',li); n=np.empty(len(me.polygons)*3,np.float32); me.polygon_normals.foreach_get('vector',n); lt=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('loop_total',lt)
     k=np.repeat(np.abs(n.reshape(-1,3)).argmax(1),lt); q=v[li]*scale; r=np.arange(nl); uv.data.foreach_set('uv',np.stack([q[r,np.array([1,0,0])[k]],q[r,np.array([2,2,1])[k]]],1).astype(np.float32).ravel())
+
+def blades(name,P,D,L,W,m,rng,tone=None,out=None,bend=.10,mid=.5,lean=None,wmid=1.):
+    """真實幾何針葉：每根 5 頂點 3 面的彎曲窄葉（基部兩點、中段兩點、針尖），貼 needle_d.jpg 的單根掃描針葉。
+    P=基部 D=方向 L=長 W=寬；tone=明暗；out=樹冠中心（給了就把法線往外撐，整叢受光有體積）；lean=葉面朝向的參考軸（冷杉類扁葉朝上）。"""
+    P=np.asarray(P,float); D=np.asarray(D,float); D=D/(np.linalg.norm(D,axis=1,keepdims=True)+1e-9); n=len(P); L=np.broadcast_to(L,(n,)).astype(float); W=np.broadcast_to(W,(n,)).astype(float); r=rng.standard_normal((n,3)) if lean is None else np.asarray(lean,float)+rng.normal(0,.35,(n,3))
+    X=np.cross(D,r); X/=np.linalg.norm(X,axis=1,keepdims=True)+1e-9; N=np.cross(X,D); up=np.array([0,0,1.]); C1=P+D*(L*mid)[:,None]-up*(bend*L*mid**2)[:,None]; C2=P+D*L[:,None]-up*(bend*L)[:,None]; w=(W*.5)[:,None]
+    V=np.stack([P-X*w*.55,P+X*w*.55,C1-X*w*wmid,C1+X*w*wmid,C2],1).reshape(-1,3); o=np.arange(n)[:,None]*5; F=np.concatenate([o+np.array([[0,1,3]]),o+np.array([[0,3,2]]),o+np.array([[2,3,4]])])
+    k=(rng.integers(0,16,n)+(16 if m=='needle_fir' else 0))/32; e=.12/32; f=.88/32; UV=np.stack([np.stack([k+e,k+f,k+e,k+f,k+.5/32],1),np.tile([0.,0.,mid,mid,1.],(n,1))],-1).reshape(-1,2); ob=mesh_np(name,V,F,m,True,UV)
+    t=np.ones(n) if tone is None else np.clip(tone,0,1); t=np.repeat(t[:,None],5,1)*np.array([.72,.72,.92,.92,1.]); setcol(ob.data,np.concatenate([np.repeat(t.reshape(-1,1),3,1),np.ones((n*5,1))],1))
+    nn=np.repeat(N*np.sign(N[:,2:]+1e-6),5,0)
+    if out is not None: q=V-np.repeat(np.broadcast_to(np.asarray(out,float),(n,3)),5,0); q/=np.linalg.norm(q,axis=1,keepdims=True)+1e-9; nn=nn*.62+q*.60+np.array([0,0,.12])
+    nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9; ob.data.normals_split_custom_set_from_vertices(nn.astype(np.float32)); return ob

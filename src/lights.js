@@ -1,6 +1,6 @@
 // 叢集式多燈 + 每盞燈一格八面體靜態陰影圖集（全部燈籠都有真陰影，載入時算一次，不會跳動）
 import * as THREE from 'three/webgpu';
-import { Fn, If, Loop, Break, int, float, vec2, vec3, vec4, ivec2, uniform, texture, cubeTexture, positionView, normalView, positionWorld, normalWorldGeometry, screenCoordinate, directPointLight, dot, smoothstep, textureLoad, max, abs, sign, select, clamp, mix, sin, cos, interleavedGradientNoise } from 'three/tsl';
+import { Fn, If, Loop, Break, int, float, vec2, vec3, vec4, ivec2, uniform, texture, cubeTexture, positionView, normalView, positionWorld, normalWorldGeometry, screenCoordinate, directPointLight, dot, smoothstep, textureLoad, max, abs, sign, select, clamp, mix, sin, cos, interleavedGradientNoise, diffuseColor } from 'three/tsl';
 import ClusteredLightsNode from 'three/addons/tsl/lighting/ClusteredLightsNode.js';
 import { ClusteredLighting } from 'three/addons/lighting/ClusteredLighting.js';
 export const TILE = 512, GRID = 11, RANGE = 20;
@@ -23,15 +23,17 @@ class ShadowedLightsNode extends ClusteredLightsNode {
   setupLights(builder, lightNodes) {
     this._initGrid(builder.renderer); const rl = builder.context.reflectedLight; rl.directDiffuse.toStack(); rl.directSpecular.toStack();
     for (const n of lightNodes) n.build(builder);
+    const trans = builder.material?.userData?.trans; // 只有植栽針葉有：背光時透過來的光
     Fn(() => { Loop(this.maxLightsPerCluster, ({ i }) => {
       const li = this._getTile(i); If(li.equal(int(0)), () => { Break(); });
       const ix = li.sub(1), A = textureLoad(this._lightsTexture, ivec2(ix, 0)), B = textureLoad(this._lightsTexture, ivec2(ix, 1)), S = textureLoad(this._lightsTexture, ivec2(ix, 2));
       const vp = this._cameraViewMatrix.mul(vec4(A.xyz, 1)).xyz, lv = vp.sub(positionView).toVar(), d2 = dot(lv, lv).toVar();
 const ct = max(B.r, B.g).div(d2.add(.045)).mul(float(1).sub(d2.div(A.w.mul(A.w)))).toVar(); /* 貢獻極小的燈平滑淡出後略過，省時間又不會在雪面留下邊界 */ 
-      If(d2.lessThan(A.w.mul(A.w)).and(ct.greaterThan(.05)).and(dot(normalView, lv).greaterThan(0)), () => { /* 背光面照不到，整盞略過 */
+      If(d2.lessThan(A.w.mul(A.w)).and(ct.greaterThan(.05)).and(trans ? d2.greaterThan(0) : dot(normalView, lv).greaterThan(0)), () => { /* 背光面照不到，整盞略過 */
         const toF = positionWorld.sub(A.xyz).add(normalWorldGeometry.mul(.015)).toVar(), dist = toF.length().toVar(); const sh = float(1).toVar();
         If(B.w.greaterThanEqual(0).and(shadowOn.greaterThan(0)), () => { sh.assign(lampShadow(B.w, toF, dist, normalWorldGeometry)); });
         const soft = A.w.greaterThan(5.4).and(A.w.lessThan(5.6)).select(float(.30), A.w.greaterThan(6).and(A.w.lessThan(7.2)).select(lampSize, float(.045))); /* 5.5=炭火：發光的是一整堆炭，不是懸在炭上的一個點 */ /* 紙燈籠是發光的面不是點：貼近時亮度有上限，不會比紙面還亮 */ const spot = smoothstep(0, 1, dot(toF.normalize().negate(), S.xyz).sub(S.w));
+        if (trans) { const nl = dot(normalView, lv.normalize()), fwd = dot(positionView.normalize(), lv.normalize()).max(0); /* 視線正對著燈時（逆光）最亮 */ rl.directDiffuse.addAssign(diffuseColor.rgb.mul(B.rgb).mul(sh).mul(spot).mul(ct.div(max(B.r, B.g))).mul(d2.div(d2.add(soft))).mul(smoothstep(.35, -.5, nl)).mul(fwd.mul(fwd).mul(1.6).add(.35)).mul(trans)); }
         If(sh.mul(spot).greaterThan(.003), () => { builder.lightsNode.setupDirectLight(builder, this, directPointLight({ color: B.rgb.mul(sh).mul(spot).mul(smoothstep(.05, .11, ct)).mul(d2.div(d2.add(soft))), lightVector: lv, cutoffDistance: A.w, decayExponent: float(2) })); });
       });
     }); }, 'void')();

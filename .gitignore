@@ -29,7 +29,7 @@ __pycache__/
 
 # 截圖可以上傳；以下除外
 # 過程圖：GitHub Pages 整站上限 1 GB，全部上傳會超過
-/shots/[pqr][0-9]*
+/shots/[npqrw][0-9]*
 /shots/dbg/
 /shots/bake/
 /shots/models/
@@ -43,3 +43,6 @@ __pycache__/
 
 # 改材質前的備份
 /backup_*/
+
+# 音效母帶（約 280 MB），可由 tools/build_audio.py 重建
+/audio_master/

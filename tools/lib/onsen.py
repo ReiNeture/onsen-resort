@@ -19,6 +19,7 @@ MATS={
  'bamboo_green':('bamboo',.8,'#6f7040',1.2,(.3,.5),.4),
  'bamboo_dry':('bamboo',.8,'#a58a55',1.3,(.52,.80),.7),
  'bark':('cedar_bark',1.2,'#3b2c22',1.,(.7,1.),1.2),
+ 'bark_twig':('cedar_bark',.5,'#41382f',.7,(.7,1.),.6),      # 落葉灌木的細枝：灰褐，不可黑
  'bark_pine':('pine_bark',1.2,'#4a372b',1.,(.7,1.),1.3),
  'stone_dark':('rockface',1.1,'#5a534b',1.1,(.45,.9),1.2),    # 天然巨岩（乾）
  'stone_wet':('rockface',1.1,'#4b4139',1.1,(.05,.35),1.2),     # 濕岩
@@ -78,7 +79,8 @@ SCAN={
  'wood_black':('wood_beam',(1.1,1.1),(1.,.96,.92),(0,1.),1.),      # 梁柱：深色老木
  'wood_dark':('wood_wall',(1.3,1.3),(1.25,1.10,.95),(0,1.),1.),    # 外牆板、格柵
  'wood_mid':('wood_post',(1.,1.),(1.55,1.40,1.25),(0,1.),.9),      # 室內柱、長押、門框
- 'wood_floor':('wood_floor',(1.3,1.3),(.62,.56,.50),(0,1.),.55),  # 室內地板、樓梯
+ 'wood_floor':('wood_floor',(.66,.40),(.74,.55,.42),(.20,.42),.10),  # 室內地板、樓梯：細木紋、幾乎沒有凹凸，長年踩踏磨光
+ 'wood_sign':('wood_post',(1.,1.),(3.3,2.75,1.75),(0,1.),.8),      # 直立木招牌：同一種掃描木紋，較亮的木色
  'wood_table':('wood_table',(1.,1.),(.92,1.20,1.75),(.08,1.),.7),   # 桌面與家具
  'wood_light':('wood_pale',(1.6,.8),(.66,.60,.55),(0,1.),.8),      # 障子框、較新的杉木
  'wood_grey':('wood_old',(1.1,1.1),(.52,.53,.54),(.05,1.),1.1),    # 戶外風化木：橋、門、籬
@@ -94,7 +96,8 @@ SCAN.update(ceramic_brown=('cer_clay',(.32,.32),(.36,.255,.195),(.02,.95),.9),ce
 MOSS={'rock_moss_set_01':range(1,7),'rock_moss_set_02':range(7,14)}      # 一組多顆共用一張圖 → 每顆裁成自己的一張，解析度才夠近看
 for _k,_t in ROCKS.items():
     for _n in([f'{_k}_rock{_i:02d}' for _i in MOSS[_k]] if _k in MOSS else [_k]): SCAN['scan_'+_n]=('scan_'+_n,(1,1),_t,(0,1.),1.)
-LEAF=dict(leaf_fir=('leaf_fir',(.74,.82,.74),.78,1.),leaf_pine=('leaf_pine',(.92,1.0,.88),.74,1.),leaf_shrub=('leaf_shrub',(.46,.56,.42),.46,1.),snow_fir=('snow_fir',(1,1,1),.92,0),snow_pine=('snow_pine',(1,1,1),.92,0),snow_shrub=('snow_shrub',(1,1,1),.92,0))   # 透明卡片：<tex>_d.png（RGBA）
+LEAF=dict(leaf_fir=('leaf_fir',(.62,.72,.80),.78,1.),leaf_pine=('leaf_pine',(.92,1.0,.88),.74,1.),leaf_shrub=('leaf_shrub',(.46,.56,.42),.46,1.),snow_fir=('snow_fir',(1,1,1),.92,0),snow_pine=('snow_pine',(1,1,1),.92,0),snow_shrub=('snow_shrub',(1,1,1),.92,0))   # 透明卡片：<tex>_d.png（RGBA）
+NEEDLE=dict(needle_pine=((.80,.86,.84),.62,.62,.34),needle_fir=((.62,.70,.72),.52,.62,.30))   # 真實幾何針葉：(色調, 飽和度, 粗糙度, 透光)。共用 needle_d.jpg（掃描針葉逐根拉直）
 def scan_uv(name,uv):
     """name='素材|物件' → (材質名, UV)。苔石組是 3×3 格的共用貼圖，換算成單格。"""
     a,o=name.split('|')
@@ -111,14 +114,16 @@ def tex_avg(prefix):
     return _avg[prefix]
 def dump_materials():
     out={k:dict(tex=v[0],size=v[1],color=hexlin(v[2]),contrast=v[3],rough=v[4],nrm=v[5],avg=tex_avg(v[0]) if v[0] else None) for k,v in MATS.items() if k not in SCAN}
-    out.update({k:dict(leaf=1 if k[0]=='l' else 2,tex=v[0],tint=v[1],rough=v[2],nrm=v[3]) for k,v in LEAF.items()})
-    out.update({k:dict(scan=1,tex=v[0],size=v[1],tint=v[2],rough=v[3],nrm=v[4]) for k,v in SCAN.items()})
+    out.update({k:dict(leaf=1 if k[0]=='l' else 2,tex=v[0],tint=v[1],rough=v[2],nrm=v[3],sat=.36 if k=='leaf_fir' else 1.) for k,v in LEAF.items()})
+    out.update({k:dict(leaf=3,tex='needle',tint=v[0],sat=v[1],rough=v[2],trans=v[3]) for k,v in NEEDLE.items()})
+    out.update({k:dict(scan=1,tex=v[0],size=v[1],tint=v[2],rough=v[3],nrm=v[4],**({'soft':.55} if k=='wood_floor' else {})) for k,v in SCAN.items()})
     json.dump(out,open(ROOT+'/public/data/materials.json','w'),indent=0)
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 def mat(name):
     m=bpy.data.materials.get(name)
     if m: return m
+    if name in NEEDLE: m=bpy.data.materials.new(name); m.use_nodes=True; m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.05,.065,.04,1); return m
     if name in LEAF:
         m=bpy.data.materials.new(name); m.use_nodes=True; N=m.node_tree.nodes; b=N.get('Principled BSDF'); t=N.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(f'{ROOT}/public/tex/{LEAF[name][0]}_d.png',check_existing=True); mu=N.new('ShaderNodeVectorMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=LEAF[name][1]; m.node_tree.links.new(t.outputs[0],mu.inputs[0]); m.node_tree.links.new(mu.outputs[0],b.inputs['Base Color']); m.node_tree.links.new(t.outputs[1],b.inputs['Alpha']); b.inputs['Roughness'].default_value=LEAF[name][2]; return m
     if name in SCAN:

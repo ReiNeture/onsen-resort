@@ -182,7 +182,7 @@ def sign():
         for i in range(m+1): p=V[base+i]; V.append(Vector((p.x*f,p.y*f,p.z*f+Hh*(1-f)+.0015*noise.noise(Vector((p.x*40*f,p.y*40*f,k)))))); U.append((p.x*f,p.y*f+.3))
         for i in range(m): q=prev+i; F.append((q,q+1,st+i+1,st+i))
         prev=st
-    bd=mesh_np('sign',[v[:] for v in V],F,'wood_mid',True,U)
+    bd=mesh_np('sign',[v[:] for v in V],F,'wood_sign',True,U)
     mb.text('宵雪の湯',(-.004,-b-.0002,.705),.272,'sign_text',vertical=True,depth=.0026)
     mb.text('露天',(.052,-b-.0002,1.475),.098,'sign_text',vertical=True,depth=.0026); mb.text('岩風呂',(-.060,-b-.0002,1.425),.098,'sign_text',vertical=True,depth=.0026)
     for s in(-1,1): mb.beam((-.27,s*(b+.032),.034),(.27,s*(b+.03),.036),.056,.07,'wood_grey',.006,Zu,.08,.004); mb.beam((s*.215,-.10,.022),(s*.215,.10,.022),.06,.044,'wood_grey',.006,Zu,.08,.003)

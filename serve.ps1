@@ -2,7 +2,7 @@
 param([switch]$NoOpen)
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\') + '\'
-$mime = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8'; '.json'='application/json'; '.jpg'='image/jpeg'; '.png'='image/png'; '.glb'='model/gltf-binary'; '.ttf'='font/ttf' }
+$mime = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8'; '.json'='application/json'; '.jpg'='image/jpeg'; '.png'='image/png'; '.glb'='model/gltf-binary'; '.ttf'='font/ttf'; '.ogg'='audio/ogg'; '.wav'='audio/wav' }
 $port = 0; $listener = $null
 foreach ($p in 5180..5199) { try { $l = New-Object System.Net.HttpListener; $l.Prefixes.Add("http://localhost:$p/"); $l.Start(); $listener = $l; $port = $p; break } catch { } }
 if (-not $listener) { Write-Host '找不到可用的連接埠（5180-5199）。請關掉其他視窗後再試一次。'; Read-Host '按 Enter 結束'; exit 1 }
