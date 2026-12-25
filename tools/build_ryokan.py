@@ -9,7 +9,7 @@ def room2f(b,F,u0,u1,z0,z1,depth,seed,frame,lampoff=1.15,kind=0):
     r=random.Random(seed); I=lambda u,z,d:F.p(u,z,-d)
     b.panel(Fr(F.p(0,0,-depth),F.a,F.n),u0,u1,z0,z1,0,'plaster')
     for u,s in((u0,1),(u1,-1)): b.panel(Fr(F.p(u,0,0),-F.n,F.a*s),.08,depth,z0,z1,.0,'plaster')
-    for i in range(int(depth/.2)): b.beam(I(u0,z0-.012,.1+i*.2),I(u1,z0-.012,.1+i*.2),.196,.02,'wood_mid',.003,seg=.8)
+    for i in range(int(depth/.2)): b.beam(I(u0,z0-.012,.1+i*.2),I(u1,z0-.012,.1+i*.2),.196,.02,'wood_floor',.003,seg=.8)
     for i in range(int(depth/.24)+1): b.beam(I(u0,z1+.01,.08+i*.24),I(u1,z1+.01,.08+i*.24),.236,.012,'wood_light',.003,seg=.8)
     n=int((u1-u0)/.45)
     for i in range(1,n): u=u0+(u1-u0)*i/n; b.beam(I(u,z1-.012,.06),I(u,z1-.012,depth),.028,.026,'wood_mid',.004,seg=.8)
@@ -23,11 +23,11 @@ def room2f(b,F,u0,u1,z0,z1,depth,seed,frame,lampoff=1.15,kind=0):
     else:
         p=I(c,z0+.42,lampoff-.1); lantern_box(b,p,.26,.52); [b.beam(p+Vector((sx*.12,sy*.12,-.42)),p+Vector((sx*.12,sy*.12,-.26)),.02,.02,'wood_black',.003,seg=0) for sx in(-1,1) for sy in(-1,1)]; light(f'2f_{frame}_{seed}',frame,p,'window',.2)
         p2=I(c+.1,z1-.5,lampoff+.2); lantern_box(b,p2,.3,.2,z1); light(f'2f_{frame}_{seed}b',frame,p2,'window',.16)
-    q=u0+.5 if r.random()<.5 else u1-.6; h=r.uniform(.75,1.15); b.box(I(q,z0+h/2,depth-.24),(.8,.4,h),'wood_mid',.01)
-    for k in range(3): b.bh(F,q-.37,q+.37,z0+h*(k+.5)/3,h/3-.03,.012,-depth+.45,'wood_dark',.004)
+    q=u0+.5 if r.random()<.5 else u1-.6; h=r.uniform(.75,1.15); b.box(I(q,z0+h/2,depth-.24),(.8,.4,h),'wood_table',.01)
+    for k in range(3): b.bh(F,q-.37,q+.37,z0+h*(k+.5)/3,h/3-.03,.012,-depth+.45,'wood_table',.004)
     b.lathe(I(q+.15,z0+h,depth-.24),[(0,0),(.05,0),(.085,.07),(.09,.13),(.05,.2),(.028,.24),(.036,.27),(.03,.27),(.022,.24)],'ceramic_blue' if seed%2 else 'ceramic_ash',20)
     for k in range(5): a_=r.uniform(-.25,.25); b.tube([I(q+.15,z0+h+.24,depth-.24),I(q+.15+a_*.5,z0+h+.42,depth-.26),I(q+.15+a_,z0+h+.55+r.random()*.12,depth-.3)],[.004,.003,.0015],'bark',6)
-    t=u0+(u1-u0)*.7; b.box(I(t,z0+.32,.95),(.9,.6,.035),'wood_dark',.01); [b.beam(I(t+x*.38,z0,.95+y*.24),I(t+x*.38,z0+.31,.95+y*.24),.05,.05,'wood_dark',.006,seg=0) for x in(-1,1) for y in(-1,1)]
+    t=u0+(u1-u0)*.7; b.box(I(t,z0+.32,.95),(.9,.6,.035),'wood_table',.01); [b.beam(I(t+x*.38,z0,.95+y*.24),I(t+x*.38,z0+.31,.95+y*.24),.05,.05,'wood_table',.006,seg=0) for x in(-1,1) for y in(-1,1)]
     b.lathe(I(t+.1,z0+.34,.9),[(0,0),(.04,0),(.06,.03),(.058,.06),(.03,.085),(.01,.09),(0,.1)],'ceramic_brown',16)
 def window2f(b,F,u0,u1,z0,z1,mode,off=.0,nx=4,nzz=6):
     """兩片障子：c 全關、l/r 拉開半邊、a 部分開"""

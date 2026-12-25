@@ -111,7 +111,7 @@ def steps():
         T=[(0,1+i,1+(i+1)%n) for i in range(n)]
         for j_ in range(len(prof)-1):
             for i in range(n): a=1+j_*n+i; b=1+j_*n+(i+1)%n; T+=[(a,a+n,b+n),(a,b+n,b)]
-        o=mesh_np('st',V,T,'stone_wet'); box_uv(o); out.append(o)
+        o=mesh_np('st',V,T,'stone_dark'); box_uv(o); out.append(o)
         # 雪緣：輪廓全用平滑正弦，不會有折角
         gaps=[(ph[10],.34)]+([(ph[10]+2.1+.8*math.sin(ph[11]),.24)] if k%2==0 else []); nr=26; m=n*2; V=[];F=[]
         for j_ in range(nr+1):
@@ -160,23 +160,23 @@ def stave_tub(mb,c,r0,r1,h,n=18,m='hinoki',hoops=(.22,.74),t=.013,floor=.03,rz=0
     for i in range(n):
         a0,a1=2*math.pi*i/n+rz+.006,2*math.pi*(i+1)/n+rz-.006; hh=h+R.uniform(-.0008,.0008); 
         if handle and i in(0,n//2): hh=h*1.62
-        k=5; V=[];N=[];U=[];F=[]; u0=R.random()*3
+        k=5; V=[];N=[];U=[];F=[]; u0=R.random()*3; vb=hboard(mb.rc,.05); tn=mb.tone(m)
         prof=[(0,-t),(0,0),(.0015,.0012),(hh-.003,.0012),(hh,-.001),(hh,-t+.001),(hh-.003,-t-.0004),(.004,-t)]
         for j,(z,o) in enumerate(prof):
             f=z/h; rr=r0+(r1-r0)*f+o
-            for q in range(k): a=a0+(a1-a0)*q/(k-1); e=(.0008 if q in(0,k-1) and o>-.002 else 0); V.append(c+Vector((math.cos(a)*(rr-e),math.sin(a)*(rr-e),z))); s_=1 if o>-.002 else -1; nz_=1 if j in(4,5) else 0; N.append(Vector((math.cos(a)*s_,math.sin(a)*s_,nz_*1.5)).normalized()); U.append((u0+z+(0 if o>-.002 else .3),rr*(a-a0)+u0))
+            for q in range(k): a=a0+(a1-a0)*q/(k-1); e=(.0008 if q in(0,k-1) and o>-.002 else 0); V.append(c+Vector((math.cos(a)*(rr-e),math.sin(a)*(rr-e),z))); s_=1 if o>-.002 else -1; nz_=1 if j in(4,5) else 0; N.append(Vector((math.cos(a)*s_,math.sin(a)*s_,nz_*1.5)).normalized()); U.append((u0+z+(0 if o>-.002 else .3),vb+rr*(a-a0)))
         for j in range(len(prof)-1):
             for q in range(k-1): b=j*k+q; F.append((b,b+1,b+k+1,b+k))
-        mb.raw(m,V,N,U,F)
+        mb.raw(m,V,N,U,F,tn,True)
         for q in(0,k-1):  # 側面
-            idx=[j*k+q for j in range(len(prof))]; nn=Vector((-math.sin(a0 if q==0 else a1),math.cos(a0 if q==0 else a1),0))*(-1 if q==0 else 1); mb.raw(m,[V[x] for x in idx],[nn]*len(idx),[U[x] for x in idx],[tuple(range(len(idx)))])
+            idx=[j*k+q for j in range(len(prof))]; nn=Vector((-math.sin(a0 if q==0 else a1),math.cos(a0 if q==0 else a1),0))*(-1 if q==0 else 1); mb.raw(m,[V[x] for x in idx],[nn]*len(idx),[U[x] for x in idx],[tuple(range(len(idx)))],tn,True)
     for f in hoops: rr=r0+(r1-r0)*f+.0022; mb.lathe(c+Vector((0,0,h*f)),[(rr-.002,-.007),(rr+.0004,-.0068),(rr+.0010,-.005),(rr+.0012+(r1-r0)/h*.01,.005),(rr+.0006,.0068),(rr-.002,.007)],'copper',72)
     rf_=r0+(r1-r0)*(floor/h)-t+.001; mb.lathe(c+Vector((0,0,floor)),[(0,-.012),(rf_,-.012),(rf_,0),(0,0)],m,56)
     if handle: 
         d=Vector((math.cos(rz+math.pi/n),math.sin(rz+math.pi/n),0)); f=1.45; rr=r0+(r1-r0)*f; mb.beam(c-d*(rr+.022)+Zu*(h*f),c+d*(rr+.022)+Zu*(h*f),.021,.024,m,.004,Zu,.05,.0008)
 def props():
     clear(); mb=MB(99); R=mb.r
-    st=rock(541,(1.34,1.06,.32),6,.36,16,'stone_wet'); zt=max(v.co.z for v in st.data.vertices); zs=np.array([v.co.z for v in st.data.vertices]); 
+    st=rock(541,(1.34,1.06,.32),6,.36,16,'stone_dark'); zt=max(v.co.z for v in st.data.vertices); zs=np.array([v.co.z for v in st.data.vertices]); 
     top=np.percentile(zs,96)
     for v in st.data.vertices: 
         if v.co.z>top-.03: v.co.z=top-.03+(v.co.z-top+.03)*.18
@@ -186,7 +186,7 @@ def props():
     st.data.transform(Matrix.Translation(st.location)); st.location=(0,0,0); bpy.context.view_layer.update(); bvh=BVHTree.FromObject(st,bpy.context.evaluated_depsgraph_get())
     # 湯桶、手桶
     z=zat(-.27,.10); stave_tub(mb,(-.27,.10,z),.105,.118,.115,20,'hinoki',rz=.3)
-    z=zat(-.03,.17); stave_tub(mb,(-.03,.17,z),.085,.100,.165,18,'hinoki_wet',(.18,.80),handle='arch',rz=.5)
+    z=zat(-.03,.17); stave_tub(mb,(-.03,.17,z),.085,.100,.165,18,'hinoki',(.18,.80),handle='arch',rz=.5)
     # 疊好的毛巾：三層對折
     def towel(cx,cy,z,w,d,h,m,rz,seed):
         M=Matrix.Translation((cx,cy,z))@Matrix.Rotation(rz,4,'Z'); t=MB(seed)

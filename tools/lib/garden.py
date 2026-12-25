@@ -8,6 +8,7 @@ def join_mats(objs):
         by.setdefault(o.data.materials[0].name,[]).append(o)
     out=[]
     for m,l in by.items():
+        level_col(l)
         if len(l)>1:
             bpy.ops.object.select_all(action='DESELECT')
             for o in l: o.select_set(True); (o.data.uv_layers.active or o.data.uv_layers.new(name='UVMap')).name='UVMap'
@@ -74,7 +75,7 @@ def _build(s,name):
         nn=N[a]+N[c]+N[d]+N[e]; bad=(g*nn).sum(1)<0; fl+=int(bad.sum()); b['f']=[f[::-1] if q else f for f,q in zip(F,bad)]
     s.flips=(fl,tot); return _old_build(s,name)
 MB.build=_build
-def snow2(objs,T=.05,R=.05,res=.01,nmin=.4,jump=None,seed=0,vox=None,smooth=6,inflate=None,lump=.3,lump_size=None,edge_noise=.22,maxtris=None,sink=None,zmax=None,bounds=None,mask=None):
+def snow2(objs,T=.05,R=.05,res=.01,nmin=.4,jump=None,seed=0,vox=None,smooth=6,inflate=None,lump=.3,lump_size=None,edge_noise=.22,maxtris=None,sink=None,zmax=None,bounds=None,mask=None,prof=None):
     """封閉式積雪：承雪高度場 → 實心雪塊 → voxel 融合 → 平滑 → 外脹（自然外垂、圓潤、與承雪面密合）。"""
     from scipy import ndimage as nd
     dg=bpy.context.evaluated_depsgraph_get(); dg.update(); V=[];F=[]
@@ -100,6 +101,7 @@ def snow2(objs,T=.05,R=.05,res=.01,nmin=.4,jump=None,seed=0,vox=None,smooth=6,in
     if not ok.any(): return None
     d=nd.distance_transform_edt(ok)*res; t=np.clip(d/R,0,1); th=T*np.sqrt(np.maximum(0,1-(1-t)**2))*(1+lump*nz+lump*.35*n2)
     w=ok.astype(float); Z=np.where(ok,np.nan_to_num(H),0); sg=max(1.,min(T*.6,R*.6)/res); Zs=nd.gaussian_filter(Z*w,sg)/np.maximum(nd.gaussian_filter(w,sg),1e-6)
+    if prof is not None: X_,Y_=np.meshgrid(xs,ys); th=th*np.clip(prof(X_,Y_,nz,n2),.12,None)      # 厚薄分佈
     top=np.maximum(Z+th*.55,Zs*t+Z*(1-t)+th); bot=Z-(sink if sink is not None else res*.6); idx=-np.ones(H.shape,int); verts=[]; js,is_=np.nonzero(ok)
     n=len(js); idx[js,is_]=np.arange(n); verts=[(xs[i],ys[j],top[j,i]) for j,i in zip(js,is_)]+[(xs[i],ys[j],bot[j,i]) for j,i in zip(js,is_)]
     faces=[]; ed={}
@@ -156,6 +158,26 @@ def needles(name,P,D,L,W,m='leaf_dark',rng=None,bend=.0):
     for k in range(3): th=2*math.pi*k/3; V[:,k]=P+(a*math.cos(th)+b*math.sin(th))*W[:,None]*.5
     V[:,3]=P+D*L[:,None]-np.array([0,0,1.])*(bend*L)[:,None]; o=np.arange(n)[:,None]*4
     F=np.concatenate([o+np.array([[k,(k+1)%3,3]]) for k in range(3)]); uv=np.tile(np.array([[0,0],[.3,0],[.6,0],[.3,1]]),(n,1)); return mesh_np(name,V.reshape(-1,3),F,m,True,uv)
+_cards=None
+def cards(sp,P,D,N,L,K,droop=.12,fold=.18,tone=None,rows=2,cols=2,out=None,snow=None,T=.05,sg=4):
+    """枝葉卡片（貼圖見 pack_leaves.py）。P=枝條基部 D=枝向 N=卡片朝上的面 L=長 K=第幾張小枝圖；fold=兩側下折、droop=末端下垂（皆為長度比例）。
+    out=樹冠中心，給了就把法線往外撐開，整叢受光才像一團枝葉而不是一片片紙。snow=要積雪的卡片（布林）：同一張小枝的積雪輪廓，依高度格微微隆起，T=最大厚度/長。回傳 [葉, 雪]。"""
+    global _cards
+    if _cards is None: _cards=json.load(open(ROOT+'/tools/leafcards.json'))
+    C=_cards[sp]; P,D,N=[np.asarray(q,float).reshape(-1,3) for q in(P,D,N)]; n=len(P); L=np.broadcast_to(L,(n,)).astype(float); K=np.asarray(K,int); D=D/(np.linalg.norm(D,axis=1,keepdims=True)+1e-9); X=np.cross(D,N); X/=np.linalg.norm(X,axis=1,keepdims=True)+1e-9; N=np.cross(X,D)
+    asp,base,R,G=[np.array([c[k] for c in C])[K] for k in('asp','base','uv','h')]; tone=np.ones(n) if tone is None else np.asarray(tone,float); res=[]
+    def build(ix,nu,nv,name,lift):
+        u,v=[q.ravel() for q in np.meshgrid(np.linspace(0,1,nu+1),np.linspace(0,1,nv+1))]; i=np.asarray(ix); l=L[i][:,None]; x=(u[None]-base[i][:,None])*asp[i][:,None]*l; y=v[None]*l; dz=-droop*l*v[None]**2; h=np.zeros_like(x)
+        if lift:
+            g=G[i]; a,b=u*4,v*4; a0,b0=np.minimum(a.astype(int),3),np.minimum(b.astype(int),3); fa,fb=a-a0,b-b0; h=(g[:,b0,a0]*(1-fa)+g[:,b0,a0+1]*fa)*(1-fb)+(g[:,b0+1,a0]*(1-fa)+g[:,b0+1,a0+1]*fa)*fb; h=.006*l**.5+h*T*l
+        V=P[i][:,None]+X[i][:,None]*x[...,None]+D[i][:,None]*y[...,None]+N[i][:,None]*(h-fold*np.abs(x))[...,None]; V[...,2]+=dz; m=(nu+1)*(nv+1); q=(np.arange(nv)[:,None]*(nu+1)+np.arange(nu)[None]).ravel(); F=np.stack([q,q+1,q+nu+2,q+nu+1],1); F=(F[None]+(np.arange(len(i))*m)[:,None,None]).reshape(-1,4)
+        r=R[i]; U=np.stack([r[:,None,0]+(r[:,None,2]-r[:,None,0])*u[None],r[:,None,1]+(r[:,None,3]-r[:,None,1])*v[None]],-1); o=mesh_np(name,V.reshape(-1,3),F,name,True,U.reshape(-1,2)); return o,V.reshape(-1,3),i
+    o,V,i=build(np.arange(n),cols,rows,'leaf_'+sp,0); m=(cols+1)*(rows+1); setcol(o.data,np.concatenate([np.repeat(np.repeat(np.clip(tone,0,1),m)[:,None],3,1),np.ones((n*m,1))],1))
+    nn=np.repeat(N*np.sign(N[:,2:]+1e-6),m,0)
+    if out is not None: q=V-np.repeat(np.asarray(out,float).reshape(-1,3) if np.ndim(out)>1 else np.tile(out,(n,1)),m,0); q/=np.linalg.norm(q,axis=1,keepdims=True)+1e-9; nn=nn*.45+q*.75+np.array([0,0,.25])
+    nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9; o.data.normals_split_custom_set_from_vertices(nn.astype(np.float32)); res.append(o)
+    if snow is not None and np.any(snow): res.append(build(np.nonzero(snow)[0],sg,sg,'snow_'+sp,1)[0])
+    return res
 _ico={}
 def ico(sub):
     if sub not in _ico:

@@ -22,17 +22,6 @@
   "size": 0.25
  },
  {
-  "name": "ashiyu_hang",
-  "frame": "ashiyu",
-  "p": [
-   0,
-   0,
-   1.78
-  ],
-  "kind": "hanging",
-  "size": 0.26
- },
- {
   "name": "yagura_hang",
   "frame": "terrace",
   "p": [
@@ -53,5 +42,16 @@
   ],
   "kind": "andon",
   "size": 0.24
+ },
+ {
+  "name": "ashiyu_hang",
+  "frame": "ashiyu",
+  "p": [
+   0,
+   0,
+   1.78
+  ],
+  "kind": "hanging",
+  "size": 0.26
  }
 ]

@@ -1,6 +1,6 @@
 // 共用材質：依 public/data/materials.json（與 Blender 同一張表）產生 TSL PBR 材質；含積雪、潮濕、天空遮蔽、烘焙間接光
 import * as THREE from 'three/webgpu'; import { nse, noise2, noise3, ripple2, grainTex } from './noise.js';
-import { transformNormalToView, normalLocal, texture3D, Fn, float, vec2, vec3, vec4, uniform, texture, uv, positionWorld, normalWorld, normalWorldGeometry, positionLocal, normalMap, attribute, mix, smoothstep, clamp, pow, exp, sin, cos, abs, max, min, fract, floor, hash, time, dot, cameraPosition, screenCoordinate, instanceIndex, varying, Loop, If, color, frontFacing, fwidth, cameraViewMatrix } from 'three/tsl';
+import { transformNormalToView, normalLocal, texture3D, Fn, float, vec2, vec3, vec4, uniform, texture, uv, positionWorld, normalWorld, normalWorldGeometry, positionLocal, normalMap, attribute, mix, smoothstep, clamp, pow, exp, sin, cos, abs, max, min, fract, floor, hash, time, dot, cameraPosition, screenCoordinate, instanceIndex, varying, Loop, If, color, frontFacing, fwidth, cameraViewMatrix, normalViewGeometry, faceDirection, positionView, normalView, textureSize, dFdx, dFdy, log2 } from 'three/tsl';
 const TL = new THREE.TextureLoader(), cache = {}; export const pending = [];
 export function tex(url, srgb = false, wrap = true) { return cache[url] ??= (() => { let res; pending.push(new Promise(r => res = r)); const t = TL.load(url, () => res(), undefined, () => { console.warn('缺貼圖', url); res(); }); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })(); }
 // 共用資料貼圖
@@ -30,7 +30,33 @@ export const giAt = (p, n) => { if (!GI.a || !GI.b) return vec3(0); const q = ma
 export async function loadDefs() { await loadGI(); Object.assign(P, await (await fetch('public/data/materials.json')).json()); }
 const NOSNOW = /washi|shoji|ember|flame|glass|ice|tatami|fabric|lacquer|ceramic|screen|food|flower|charcoal|ash|plaster|brass|text|snow/;
 const mats = {};
+// 枝葉卡片：掃描小枝（leaf=1）與同輪廓的積雪（leaf=2），RGBA 貼圖＋alpha test。法線已在模型裡往樹冠外撐開；遠處依 mip 層補回 alpha，細針葉才不會消失。
+function cardMaterial(name, o) {
+  const key = name + JSON.stringify(o); if (mats[key]) return mats[key]; const d = P[name], m = new THREE.MeshStandardNodeMaterial(); m.name = name; m.side = THREE.DoubleSide; m.alphaTest = .45; mats[key] = m;
+  const q = vec2(uv().x, uv().y.oneMinus()), map = tex(`public/tex/${d.tex}_d.png`, true, false), t = texture(map, q).toVar(), px = q.mul(vec2(textureSize(texture(map), 0))), lod = max(log2(max(dFdx(px).length(), dFdy(px).length()).add(1e-5)), 0).min(6), a = t.a.mul(lod.mul(d.tex == 'leaf_shrub' ? .10 : d.leaf == 1 ? .26 : .08).add(1)), wp = positionWorld;
+  if (d.leaf == 1) { const vc = o.vc ? attribute('color', 'vec4') : vec4(1); m.colorNode = vec4(t.rgb.mul(vec3(...d.tint)).mul(vc.rgb), a); m.roughnessNode = float(d.rough); const n = normalMap(texture(tex(`public/tex/${d.tex}_n.jpg`), q), vec2(d.nrm)); m.normalNode = normalViewGeometry.mul(.8).add(n.mul(.45)).normalize(); }
+  else { m.colorNode = vec4(t.rgb.mul(vec3(.88, .93, 1)).mul(mix(.45, 1, faceDirection.mul(.5).add(.5))), a); m.roughnessNode = float(d.rough); m.normalNode = normalViewGeometry; } // 明暗已畫在貼圖裡
+  m.metalnessNode = float(0); m.lightMapNode = ambient(normalWorldGeometry, false);
+  // 先用這個便宜的材質畫一次深度，正式上色就只算最前面那層葉子（鏤空材質自己寫深度時，每層重疊的葉子都會跑完整光照）
+  const z = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, alphaTest: .45, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); z.fog = false; z.colorNode = vec4(0, 0, 0, a); m.depthWrite = false; m.userData.pre = z; return m;
+}
+// 掃描材質：貼圖原色 × 小幅色調 × 頂點色（rgb=深淺、a=乾燥度）。做法刻意和 Unity 的 Standard/Lit＋頂點色一致，搬過去不用重寫；
+// 只有「朝上處的薄雪」是這裡疊的。UV 還原成 v 向上（glTF 匯出時翻過），法線貼圖方向才正確。
+function scanMaterial(name, o) {
+  const key = name + JSON.stringify(o); if (mats[key]) return mats[key]; const d = P[name], m = new THREE.MeshStandardNodeMaterial(); m.name = name; m.side = THREE.DoubleSide; mats[key] = m;
+  const q = vec2(uv().x, uv().y.oneMinus()).div(vec2(...d.size)), T = (s, srgb) => texture(tex(`public/tex/${d.tex}_${s}.jpg`, srgb), q), a = T('a'), vc = o.vc ? attribute('color', 'vec4') : vec4(1), wp = positionWorld;
+  const u2 = o.dt ? attribute('uv1', 'vec2').div(.62) : null, dH = o.dt ? q2 => texture(tex('public/tex/rock_b_d.jpg', true), q2).g : null; // 岩石細節層：第二組 UV（公尺）
+  let c = T('d', true).rgb.mul(vec3(...d.tint)).mul(o.tint ? vec3(...o.tint) : 1).mul(vc.rgb).mul(mix(1, a.r, .7)), r = clamp(a.g.mul(d.rough[1]).add(d.rough[0]), .06, 1); if (/^wood|hinoki/.test(name)) r = max(r, .42);
+  if (o.dt) c = c.mul(dH(u2).div(.095).clamp(.35, 2.1).mul(.55).add(.45));
+  r = mix(r.mul(.24).add(.05), r, vc.a); if (/^wood|hinoki/.test(name)) r = max(r, .30);
+  let sm = null; if (o.dry) c = c.mul(.62); /* 踏石：常有人走、雪已掃開，被融雪浸深 */ if (o.outdoor !== false && !o.dry && !/floor|ceramic/.test(name)) { const e = exposure(wp, float(.12)), warm = texture(siteTex, worldUV(wp)).level(0).r.mul(smoothstep(2.3, 1.9, wp.y).max(smoothstep(4.5, 5.2, wp.y).mul(smoothstep(6.8, 6.2, wp.y)))), f = normalWorldGeometry.y.mul(.8).add(normalWorld.y.mul(.2)).add(nse(wp.mul(7)).mul(.22)).add(nse(wp.mul(31)).mul(.16)).sub(e.oneMinus().mul(.9)).sub(vc.a.oneMinus().mul(.8)).sub(warm.mul(.9)).toVar(); sm = smoothstep(.76, .81, f).toVar(); /* 池邊被熱氣烘著，不積雪；雪緣是清楚的邊，外側一圈融水把石頭浸深 */ const melt = smoothstep(.60, .76, f).mul(sm.oneMinus()); c = c.mul(melt.mul(-.38).add(1)); r = mix(r, r.mul(.55), melt); c = mix(c, vec3(.72, .76, .82), sm); r = mix(r, .75, sm); }
+  m.colorNode = c; m.roughnessNode = r; m.metalnessNode = float(0); let N = normalMap(T('n'), vec2(d.nrm * (o.dt ? .75 : 1)));
+  if (o.dt) { const uv2 = attribute('uv1', 'vec2'), dn = texture(tex('public/tex/rock_b_n.jpg'), u2).xy.mul(2).sub(1), P0 = positionView, px = dFdx(P0), py = dFdy(P0), ux = dFdx(uv2), uy = dFdy(uv2), k = ux.x.mul(uy.y).sub(ux.y.mul(uy.x)).sign(), t1 = px.mul(uy.y).sub(py.mul(ux.y)).mul(k), t2 = py.mul(ux.x).sub(px.mul(uy.x)).mul(k); N = N.add(t1.div(t1.length().add(1e-9)).mul(dn.x).add(t2.div(t2.length().add(1e-9)).mul(dn.y)).mul(.75)).normalize(); }
+  if (sm) N = mix(N, normalView, sm.mul(.8)).normalize();
+  m.normalNode = N; m.lightMapNode = ambient(normalWorld, false); return m;
+}
 export function material(name, o = {}) {
+  if (P[name]?.scan) return scanMaterial(name, o); if (P[name]?.leaf) return cardMaterial(name, o);
   const key = name + JSON.stringify(o); if (mats[key]) return mats[key]; const d = P[name] || P.wood_dark; const m = new THREE.MeshStandardNodeMaterial(); m.name = name; m.side = THREE.DoubleSide; mats[key] = m;
   const col = vec3(...d.color).mul(o.tint ? vec3(...o.tint) : 1), u = uv().div(d.size); const out = o.outdoor !== false; let c, r, metal = float(0), nm = null;
   const wp = positionWorld, big = nse(wp.mul(.9)).mul(.5).add(.5), mid = nse(wp.mul(vec3(5, 5, 5))).mul(.5).add(.5);
@@ -54,7 +80,7 @@ export function material(name, o = {}) {
   if (name == 'snow_twig') { // 枝葉上的雪：立體雜訊做出鬆散的碎粒，否則近看像棉花糖
     const s = snowShade(wp, .66, .6), near = smoothstep(7, 1.5, cameraPosition.sub(wp).length()), F = p => texture3D(noise3, p.mul(5.5)).level(0).r.mul(.62).add(texture3D(noise3, p.mul(15)).level(0).r.mul(.38)); const e = .0022, f0 = F(wp).toVar(), gr = vec3(F(wp.add(vec3(e, 0, 0))).sub(f0), F(wp.add(vec3(0, e, 0))).sub(f0), F(wp.add(vec3(0, 0, e))).sub(f0)).div(e).mul(U.twig).mul(near.mul(.8).add(.2));
     c = s.c.mul(mix(1, smoothstep(.30, .62, f0).mul(.34).add(.72), near)); r = s.r; nm = s.n.sub(cameraViewMatrix.mul(vec4(gr, 0)).xyz).normalize(); m.emissiveNode = s.spark; }
-  if (name == 'snow') { const s = snowShade(wp, .66, .5); c = s.c; r = s.r; nm = s.n; m.emissiveNode = s.spark; }
+  if (name == 'snow') { const s = snowShade(wp, .66, o.fine ? .16 : .5); c = s.c; r = s.r; nm = s.n; m.emissiveNode = s.spark; }
   if (name == 'washi' || name == 'shoji') {
     const g = uv(), fib = texture(tex('public/tex/linen_n.jpg'), g.mul(o.unitUV ? 1.4 : 2.2)).r.sub(.5), fib2 = nse(wp.mul(vec3(38, 38, 90))).mul(.5).add(nse(wp.mul(14)).mul(.5)); let e;
     if (name == 'washi') { const f = o.unitUV ? exp(vec2(g.x.sub(.5).mul(1.55), g.y.sub(.36).mul(1.7)).dot(vec2(g.x.sub(.5).mul(1.55), g.y.sub(.36).mul(1.7))).mul(-2.6)) : float(.8); e = mix(vec3(.95, .23, .035), vec3(1, .47, .135), f).mul(f.mul(1.25).add(.16)).mul(float(1).add(fib2.mul(.20)).add(fib.mul(.35))).mul(U.wash).mul(U.flick).mul(o.power ?? 1).mul(mix(.42, 1.12, pow(abs(dot(normalWorld, cameraPosition.sub(wp).normalize())), .8))); }

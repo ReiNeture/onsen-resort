@@ -40,3 +40,6 @@ __pycache__/
 /shots/**/side.png
 /shots/**/*_vs_ref.png
 /shots/overlay_layout.png
+
+# 改材質前的備份
+/backup_*/

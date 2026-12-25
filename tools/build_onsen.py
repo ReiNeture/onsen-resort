@@ -9,9 +9,10 @@ def log(*a): print(f'[{time.time()-T0:5.1f}]',*a,flush=True)
 ASSETS=['boulder_01','namaqualand_boulder_03','namaqualand_boulder_04','namaqualand_boulder_05','namaqualand_boulder_06','rock_07','rock_09','rock_moss_set_01','rock_moss_set_02','stone_01','namaqualand_stones_01']
 LODS=(7500,2600,800,260)
 def library():
-    c=ROOT+'/tools/raw/rocklib4.npz'
+    """→ [[(v,f,uv)×4 級]…],名稱。uv=(面,3,2) 是掃描模型自己的 UV（每角一組），配 public/tex/scan_<素材>_*.jpg。"""
+    c=ROOT+'/tools/raw/rocklib5.npz'
     if os.path.exists(c):
-        z=np.load(c); return [[(z[f'{i}_{l}_v'],z[f'{i}_{l}_f']) for l in range(4)] for i in range(int(z['n']))],[str(s) for s in z['names']]
+        z=np.load(c); return [[(z[f'{i}_{l}_v'],z[f'{i}_{l}_f'],z[f'{i}_{l}_u']) for l in range(4)] for i in range(int(z['n']))],[str(s) for s in z['names']]
     out={};names=[];k=0
     for a in ASSETS:
         for o in import_ph(a,1.,None):
@@ -21,11 +22,13 @@ def library():
                 if len(m.data.polygons)>n: d=m.modifiers.new('d','DECIMATE'); d.ratio=n/len(m.data.polygons)
                 dg=bpy.context.evaluated_depsgraph_get(); me=m.evaluated_get(dg).to_mesh(); me.calc_loop_triangles()
                 v=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',v); v=v.reshape(-1,3); f=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',f); f=f.reshape(-1,3)
+                li=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('loops',li); u=np.empty(len(me.loops)*2,np.float32); me.uv_layers.active.data.foreach_get('uv',u); u=u.reshape(-1,2)[li].reshape(-1,3,2)
                 if l==0: lo,hi=v.min(0),v.max(0); cen=(lo+hi)/2; gm=float(np.prod(hi-lo)**(1/3))
-                out[f'{k}_{l}_v']=(v-cen)/gm; out[f'{k}_{l}_f']=f; bpy.data.objects.remove(m)
-            names.append(o.name); k+=1; bpy.data.objects.remove(o)
+                out[f'{k}_{l}_v']=(v-cen)/gm; out[f'{k}_{l}_f']=f; out[f'{k}_{l}_u']=u; bpy.data.objects.remove(m)
+            names.append(a+'|'+o.name); k+=1; bpy.data.objects.remove(o)
     out['n']=k; out['names']=np.array(names); np.savez(c,**out); return library()
 reset(); LIB,NAMES=library(); log('library',len(LIB))
+RMAT=[scan_uv(n,LIB[i][0][2])[0] for i,n in enumerate(NAMES)]; LIB=[[(v,f,scan_uv(NAMES[i],u)[1]) for v,f,u in q] for i,q in enumerate(LIB)]; NAMES=[n.split('|')[1] for n in NAMES]; RC=random.Random(77)   # RC 只決定每顆石頭的深淺
 BIG=[i for i,n in enumerate(NAMES) if not n.startswith(('boulder_01','namaqualand_stones','stone_01','rock_09','rock_07'))]; ALL=list(range(len(LIB)))
 _recent=[]
 def pick(pool):
@@ -33,19 +36,31 @@ def pick(pool):
 # ---------------------------------------------------------------- 累積器
 class Acc:
     def __init__(s): s.d={}
-    def add(s,m,v,f,uv=None): s.d.setdefault(m,[]).append((v.astype(np.float32),f.astype(np.int32),uv if uv is None else uv.astype(np.float32)))
+    def add(s,m,v,f,uv=None,k=1.): s.d.setdefault(m,[]).append((v.astype(np.float32),f.astype(np.int32),uv if uv is None else uv.astype(np.float32),k))
     def build(s,name):
         for m,L in s.d.items():
-            o=0; V=[];F=[];U=[]
-            for v,f,uv in L: V.append(v); F.append(f+o); U.append(uv if uv is not None else boxuv(v,f)); o+=len(v)
-            mk(f'{name}__{m}',np.concatenate(V),np.concatenate(F),np.concatenate(U),m)
+            o=0; V=[];F=[];U=[];K=[]
+            for v,f,uv,k in L: V.append(v); F.append(f+o); U.append(uv if uv is not None else boxuv(v,f)); o+=len(v); K.append(np.full(len(v),k))
+            V=np.concatenate(V); F=np.concatenate(F); ob=mk(f'{name}__{m}',V,F,np.concatenate(U),m)
+            if m!='snow' and m!='pebbles':
+                k=np.concatenate(K)[np.unique(F)]; P=coords(ob); assert len(k)==len(P); w=wetness(P); al=np.exp(-((P[:,2]-waterline(P)-.012)/.03)**2)   # 水線那一圈有水垢與藻，顏色最深
+                paint(ob,k*(1-.22*al),w); detail_uv(ob); log(m,'濕面積比 %.2f'%float((w>.5).mean()))
 def boxuv(v,f,off=(0,0)):
-    """每面投影軸用「平滑後」的法線決定，接縫少又大塊。"""
-    fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); 
+    """每面投影軸用「平滑後」的法線決定，接縫少又大塊；窄台階若因此被拉伸成條紋，改用自己的法線。"""
+    fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); raw=np.abs(fn)/(np.linalg.norm(fn,axis=1,keepdims=True)+1e-12)
     for _ in range(3):
         vn=np.stack([np.bincount(f.ravel(),np.repeat(fn[:,c],3),len(v)) for c in range(3)],1); fn=vn[f].sum(1); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
-    k=np.abs(fn).argmax(1); p=v[f]; A=np.array([(1,2),(0,2),(0,1)])[k]; o=np.array(off,np.float32)
+    k=np.abs(fn).argmax(1); k=np.where(raw[np.arange(len(f)),k]<.42,raw.argmax(1),k); p=v[f]; A=np.array([(1,2),(0,2),(0,1)])[k]; o=np.array(off,np.float32)
     return np.stack([np.take_along_axis(p,A[:,None,j:j+1].repeat(3,1),2)[...,0] for j in(0,1)],-1)+o
+def waterline(P):
+    """每個點最近的水面高度（離水太遠給 -9）。"""
+    q=np.stack([P[:,0],-P[:,1]],1); y=np.full(len(P),-9.); du,dl,dr=sdist(q,PU),sdist(q,PL),sdist(q,RIV); y=np.where(dr<.45,-.6,y); y=np.where((dl<.55)&(dl<dr),YL,y); return np.where((du<.55)&((du<dl)|(P[:,2]>YU-.12)),YU,y)
+def wetness(P):
+    """0~1：水線以下全濕；水線上幾公分是吸水帶（高度不齊）；瀑布口、竹管落水處周圍有濺濕的斑點。其餘是乾的。"""
+    n=vnoise(P,3.1,1)*.6+vnoise(P,9.,2)*.4; h=P[:,2]-waterline(P); line=.045+.045*n; w=1-sstep(line-.012,line+.03,h); w=np.where(h>5,0,w); q=np.stack([P[:,0],-P[:,1]],1); sp=vnoise(P,13.,3)*.5+vnoise(P,31.,4)*.5
+    for c,r,y0,y1 in(((SPILL[0]-.33,SPILL[1]+.30),.80,YL,YU+.02),(SPILL,.42,YL,YU+.10),((SPOUT[0]-.85,SPOUT[1]+.49),.75,YU,YU+.34)):
+        d=np.hypot(q[:,0]-c[0],q[:,1]-c[1])/r; k=np.clip(1.25-d,0,1)*(1-sstep(y1-.10,y1+.10,P[:,2]+.06*n)); w=np.maximum(w,sstep(.42,.62,k+.30*sp))
+    return np.clip(w,0,1)
 def mk(name,v,f,uv,m):
     u_,inv=np.unique(f,return_inverse=True); v=v[u_]; f=inv.reshape(f.shape)
     me=bpy.data.meshes.new(name); me.vertices.add(len(v)); me.vertices.foreach_set('co',v.astype(np.float32).ravel()); me.loops.add(f.size); me.loops.foreach_set('vertex_index',f.astype(np.int32).ravel()); me.polygons.add(len(f)); me.polygons.foreach_set('loop_start',np.arange(0,f.size,f.shape[1],dtype=np.int32)); me.polygons.foreach_set('use_smooth',np.ones(len(f),bool)); u=me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv',uv.astype(np.float32).ravel()); me.update(calc_edges=True); me.validate(); me.materials.append(mat(m)); o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o); return o
@@ -107,11 +122,11 @@ def snow_patch(v,f,cx,cy,*_):
     F=np.array(F); log('主石雪 尺寸',np.ptp(V,axis=0).round(3),'頂 %.3f 石頂 %.3f'%(V[:,2].max(),top),'露石比例 %.2f'%float((Z[:-1]<at(raw)[:-1]-.002).mean())); ACC.add('snow',V,F,boxuv(V,F,(0,0)))
 def rock_at(x,z,w,d,top,bottom,yaw=None,m='stone_dark',lod=1,ids=None,tilt=9,snow=1.,idx=None,keep=False,gl=None,wet=None,dome=0.,flat=None):
     """掃描石：寬 w(沿 yaw 方向) 深 d，頂部 y=top；gl=地面/水面高，以下向外張開(像埋著的大石露頭)。
-    高度依石頭自然比例，不硬拉成柱。wet=濕線高度：以下 stone_wet、以上 stone_dark。"""
-    dc=math.hypot(x,z); lod=max(lod,3 if dc>23 or (dc>14 and w<.45) else 2 if dc>14 else 1 if dc>8.2 or w<.7 else 0); i=pick(ids or BIG) if idx is None else idx; v,f=LIB[i][lod]; v=v.copy(); a=np.ptp(LIB[i][3][0],0)
-    if R.random()<.5: v[:,0]*=-1; f=f[:,::-1]
-    if R.random()<.3 and not keep: v[:,2]*=-1; f=f[:,::-1]
-    if a[1]>a[0]: v=v[:,[1,0,2]]; f=f[:,::-1]; a=a[[1,0,2]]
+    高度依石頭自然比例，不硬拉成柱。材質與 UV 都是該顆掃描石自己的（m 只留作說明）。"""
+    dc=math.hypot(x,z); lod=max(lod,3 if dc>23 or (dc>14 and w<.45) else 2 if dc>14 else 1 if dc>8.2 or w<.7 else 0); i=pick(ids or BIG) if idx is None else idx; v,f,uv=LIB[i][lod]; v=v.copy(); a=np.ptp(LIB[i][3][0],0)
+    if R.random()<.5: v[:,0]*=-1; f=f[:,::-1]; uv=uv[:,::-1]
+    if R.random()<.3 and not keep: v[:,2]*=-1; f=f[:,::-1]; uv=uv[:,::-1]
+    if a[1]>a[0]: v=v[:,[1,0,2]]; f=f[:,::-1]; uv=uv[:,::-1]; a=a[[1,0,2]]
     if R.random()<.5: v[:,:2]*=-1
     h=min(max(.05,top-bottom),max(w,d)*1.02); s=np.array([w,d,h])/a; g=np.prod(s)**(1/3); s=np.clip(s,g*.68,g*1.5); v*=s
     E=Matrix.Rotation(yaw if yaw is not None else R.uniform(0,6.28),3,'Z')@Matrix.Rotation(math.radians(R.uniform(-tilt,tilt)),3,'X')@Matrix.Rotation(math.radians(R.uniform(-tilt,tilt)),3,'Y'); v=v@np.array(E).T
@@ -122,25 +137,19 @@ def rock_at(x,z,w,d,top,bottom,yaw=None,m='stone_dark',lod=1,ids=None,tilt=9,sno
     if flat is not None: v[:,2]=np.minimum(v[:,2],flat+.006*np.sin(v[:,0]*23+v[:,1]*17)+.004*np.sin(v[:,1]*41))
     v[:,0]+=x; v[:,1]+=-z; v=v.astype(np.float32); f=f.copy(); uvo=(R.random()*5,R.random()*5); key=next((c for c in CRAG if math.hypot(c[0]-x,c[1]-z)<.006 and w>.36),None); vs=None
     if key: v,f=crag_from(key,v,top,YU if z<-5.9 or key[0]>1.5 else YL)
-    uv=boxuv(v,f,uvo)
-    if key: vs,f=split_sharp(v,f); v=vs
+    mt=RMAT[i]; tone=RC.uniform(.74,1.)
+    if key:      # 大岩：往內刻出真的裂縫與崩角，不只靠貼圖
+        w=v+np.array([x,0,0]); fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); vn=np.stack([np.bincount(f.ravel(),np.repeat(fn[:,c],3),len(v)) for c in range(3)],1); vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-12; q=w*np.array([1.,1.,.62])
+        cr=.030*np.exp(-(vnoise(q,1.7,21)/.045)**2)*sstep(-.25,.25,vnoise(w,1.1,22))+.016*np.exp(-(vnoise(q,4.3,23)/.07)**2)*sstep(-.1,.4,vnoise(w,1.9,24)); top_=sstep(.30,.12,v[:,2].max()-v[:,2])      # 尖頂很薄，刻下去會變成毛刺
+        v=(v+vn*((-cr+.006*vnoise(w,6.,25))*(1-top_))[:,None]).astype(v.dtype); uv=boxuv(v,f,uvo); mt='stone_dark'; vs,f=split_sharp(v,f); v=vs      # 切面岩體沒有掃描 UV → 可平鋪的掃描岩石
     if MAIN_SNOW and key and CRAG[key][3]: hx,hy,hr,hd=CRAG[key][3]; q=v[v[:,2]>=YU]; snow_patch(v,f,(q[:,0].min()+q[:,0].max())/2+hx*np.ptp(q[:,0])/2,(q[:,1].min()+q[:,1].max())/2+hy*np.ptp(q[:,1])/2,hr*1.02,.017,3)
-    if wet is not None:
-        c=v[f].mean(1); q=R.random()*40; X=(c*3.1+q); nz=np.sin(X[:,0]*1.7+np.sin(X[:,1]*2.3))*.5+np.sin(X[:,1]*3.1+np.sin(X[:,0]*1.9)*1.3)*.3+np.sin((X[:,0]+X[:,1])*7.3)*.12; lowf=c[:,2]<wet+nz*.09
-        if lowf.any(): ACC.add('stone_wet',v,f[lowf],uv[lowf])
-        if (~lowf).any(): ACC.add('stone_dark',v,f[~lowf],uv[~lowf])
-    else: ACC.add(m,v,f,uv)
+    if wet is not None: R.random()      # 乾濕改由 wetness() 依水線算進頂點色；這裡只維持原本的亂數序列
+    ACC.add(mt,v,f,uv,tone)
     if snow: ROCKS.append((v,f,x,-z,float(np.hypot(v[:,0]-x,v[:,1]+z).max()),snow))
     return v,f
 # ---------------------------------------------------------------- 距離場
 PU=np.array(LAYOUT['pool_upper']['poly'],float); PL=np.array(LAYOUT['pool_lower']['poly'],float); YU,YL=LAYOUT['pool_upper']['y'],LAYOUT['pool_lower']['y']
 RR=np.array(LAYOUT['river']['right'],float); RL=np.array(LAYOUT['river']['left'],float); RIV=np.concatenate([RR,RL[::-1]])
-def sdist(p,poly):
-    """p (N,2) 到多邊形的帶號距離，外部為正。"""
-    p=np.asarray(p,float).reshape(-1,2); a=poly; b=np.roll(poly,-1,0); D=np.full(len(p),1e9); ins=np.zeros(len(p),bool)
-    for q0,q1 in zip(a,b):
-        e=q1-q0; w=p-q0; t=np.clip((w@e)/(e@e),0,1); D=np.minimum(D,np.hypot(*(w-t[:,None]*e).T)); c=((q0[1]>p[:,1])!=(q1[1]>p[:,1]))&(p[:,0]<(q1[0]-q0[0])*(p[:,1]-q0[1])/(q1[1]-q0[1]+1e-12)+q0[0]); ins^=c
-    return np.where(ins,-D,D)
 KEEP=[(1.73,-3.75,.36),(2.42,-4.0,.26),(-.17,-9.1,.34),(.4,-12.4,.35)]+[(l['p'][0],l['p'][1],.2) for l in LAYOUT['lanterns']]
 def free(x,z,r): return all(math.hypot(x-a,z-b)>c+r*.8 for a,b,c in KEEP)
 def walk(poly,step=.02):

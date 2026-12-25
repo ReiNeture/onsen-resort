@@ -89,7 +89,7 @@
 
 Python 腳本一律用 `tools/pyenv/Scripts/python <腳本>` 執行（Python 3.11、bpy 5.0.1），在專案根目錄下指令。
 
-1. `node tools/fetch_polyhaven.mjs`：下載素材
+1. `node tools/fetch_polyhaven.mjs`：下載素材（Poly Haven、ambientCG），再執行 `tools/pack_tex.py` 和 `tools/pack_leaves.py` 整理成 `public/tex`（這兩支讀下載檔，加 `-I` 執行）
 2. `tools/layout.py`：產生 `layout.json`
 3. `tools/lib/onsen.py`：產生 `materials.json`
 4. `tools/build_ryokan.py`，再 `tools/build_interior.py`
@@ -102,7 +102,7 @@ Python 腳本一律用 `tools/pyenv/Scripts/python <腳本>` 執行（Python 3.1
 11. `tools/collision.py`：碰撞資料，並檢查導覽路徑的淨空
 12. `tools/bake_gi.py a b`：烘焙室內與全區的間接光
 
-檢查工具：`node tools/tour_run.mjs` 從頭播完導覽並測所有按鈕，`node tools/check_launch.mjs <資料夾>` 測啟動檔，`tools/mesh_audit.py` 找減面碎片和懸空礎石。
+檢查工具：`node tools/tour_run.mjs` 從頭播完導覽並測所有按鈕，`node tools/check_launch.mjs <資料夾>` 測啟動檔，`tools/mesh_audit.py` 找減面碎片和懸空礎石，`sh tools/views9.sh <資料夾>` 拍九個固定視角，`node tools/tri_report.mjs [對照資料夾]` 列出各模型面數。
 
 準備工具：`npm install` 安裝 `node_modules`；在 `tools/pyenv` 建 Python 3.11 虛擬環境，安裝 bpy 5.0.1、numpy 1.26.4、scipy 1.17.1、pillow 13.0.0；第 1 步會把素材下載到 `tools/raw`。
 

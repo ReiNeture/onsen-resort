@@ -45,21 +45,6 @@
   "width": 0.05
  },
  {
-  "name": "ashiyu_spout",
-  "frame": "ashiyu",
-  "from": [
-   -2.2,
-   0.0,
-   0.634
-  ],
-  "to_z": 0.41,
-  "dir": [
-   1.0,
-   0.0
-  ],
-  "width": 0.045
- },
- {
   "name": "tsubo1_spout",
   "frame": "terrace",
   "from": [
@@ -163,5 +148,20 @@
    -1.0
   ],
   "width": 0.075
+ },
+ {
+  "name": "ashiyu_spout",
+  "frame": "ashiyu",
+  "from": [
+   -2.2,
+   0.0,
+   0.634
+  ],
+  "to_z": 0.41,
+  "dir": [
+   1.0,
+   0.0
+  ],
+  "width": 0.045
  }
 ]

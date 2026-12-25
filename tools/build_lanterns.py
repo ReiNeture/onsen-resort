@@ -139,10 +139,16 @@ def ishidoro():
             if w>thr+.12 and q.normal.z>-.4 and abs(c.x)+abs(c.y)>.16:
                 for _ in range(2): P.append((c+Vector(rng.normal(0,.002,3)))[:]); D.append((q.normal*1.+Vector(rng.normal(0,.55,3))+Vector((0,0,.3)))[:])
     print('moss',len(P)); pk=rng.permutation(len(P))[:9000]; moss=needles('moss',np.array(P)[pk],np.array(D)[pk],rng.uniform(.003,.0065,len(pk)),.0022,'leaf_green',rng) if P else None
-    s1=snow2([ks],T=.052,R=.075,res=.0095,seed=11,nmin=.5,jump=.05,lump=.5,lump_size=.045,smooth=4,inflate=.005,edge_noise=.55,maxtris=26000); s2=snow2([ho],T=.038,R=.055,res=.007,seed=12,nmin=.35,jump=.04,lump=.3,lump_size=.03,smooth=4,inflate=.004,edge_noise=.5,maxtris=7000)
-    s3=snow2([b0,b1],T=.018,R=.03,res=.0075,seed=13,nmin=.8,jump=.02,lump=.5,lump_size=.05,edge_noise=.42,smooth=4,inflate=.003,maxtris=14000,mask=lambda p,n: max(abs(p.x),abs(p.y))>.150)
+    # 雪由上落下：笠頂中央厚、往簷邊變薄，迎風側（-x,-y）較薄並有幾處崩落的缺口；石座的雪靠牆角厚、往外成楔形
+    gap=[(-.30,-.20,.085),(.12,-.335,.060),(.33,.10,.055),(-.10,.33,.07),(.335,-.27,.045)]; chip=lambda p,g: all((p.x-x)**2+(p.y-y)**2>(r*(1+.45*noise.noise(Vector((p.x*22,p.y*22,g)))))**2 for x,y,r in gap)
+    s1=snow2([ks],T=.066,R=.10,res=.0085,seed=11,nmin=.45,jump=.05,lump=.16,lump_size=.10,smooth=5,inflate=.0025,edge_noise=.85,maxtris=26000,mask=lambda p,n:chip(p,1),prof=lambda x,y,a,b:(1.18-.92*(np.maximum(np.abs(x),np.abs(y))/K)**1.5)*(1+.55*a)*(1+.28*np.clip((x+y)/K,-1,1)))
+    s2=snow2([ho],T=.034,R=.06,res=.006,seed=12,nmin=.52,jump=.04,lump=.25,lump_size=.045,smooth=4,inflate=.002,edge_noise=.95,maxtris=7000,mask=lambda p,n:p.x+p.y>-.062+.03*noise.noise(p*40),prof=lambda x,y,a,b:1+.6*a+4*(x+y))
+    wd=lambda x,y:np.maximum(np.abs(x),np.abs(y))
+    s3=snow2([b0,b1],T=.030,R=.022,res=.0065,seed=13,nmin=.8,jump=.02,lump=.35,lump_size=.06,edge_noise=1.0,smooth=3,inflate=.0015,maxtris=14000,mask=lambda p,n: max(abs(p.x),abs(p.y))>.150 and noise.noise(Vector((p.x*7+3,p.y*7,p.z*9)))>-.16,prof=lambda x,y,a,b:np.where(wd(x,y)<.1925,1.25-22*np.clip(wd(x,y)-.150,0,.04),1.15-26*np.clip(wd(x,y)-.1925,0,.04))*(1+.5*a+.3*b))
     for o,t in((b0,16000),(b1,14000),(fb,26000),(ks,30000)):
         if tris([o])>t: bake_mods(o,t)
+    for o in(b0,b1,fb,ks,ho):      # 風化：雨水流痕、近地面吸濕發暗
+        P=coords(o); n=vnoise(P*np.array([16,16,4]),1.,3)*.6+vnoise(P,9.,5)*.6; paint(o,(1-.38*sstep(.05,.6,n))*(1-.30*np.exp(-np.maximum(P[:,2],0)/.07)),.5*np.exp(-(np.maximum(P[:,2],0)/.05)**2),.2)
     setlight('ishi',(0,0,fz)); return finish('ishidoro',[b0,b1,fb,ks,ho,moss,s1,s2,s3]+mb.build('i'))
 def sign():
     clear(); mb=MB(51); R=mb.r; Hh=1.66; a,b=.175,.045; rc=.006

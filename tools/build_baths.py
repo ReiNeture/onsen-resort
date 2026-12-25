@@ -37,18 +37,23 @@ def melt(o,fn):
     """刪掉 fn(x,y,z)=True 的雪面，再把新邊往下壓成圓邊。"""
     if not o: return
     bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[f for f in bm.faces if fn(*f.calc_center_median())],context='FACES'); bm.to_mesh(o.data); bm.free()
-_lib=None
-def scan(i,size,loc,yaw=0.,m='stone_wet',lod=1,tilt=0.,flip=False,seed=0,cull=None):
-    """掃描石（build_onsen 產生的快取庫）擺一顆，中心底部在 loc。"""
+_lib=None; RC=random.Random(3)
+def scan(i,size,loc,yaw=0.,m='stone_dark',lod=1,tilt=0.,flip=False,seed=0,cull=None):
+    """掃描石（build_onsen 產生的快取庫）擺一顆，中心底部在 loc。材質與 UV 用該顆石頭自己的；m 只決定頂點色：stone_wet=濕、stone_rust=鐵鏽水染色。"""
     global _lib
-    if _lib is None: _lib=np.load(ROOT+'/tools/raw/rocklib4.npz')
-    v=_lib[f'{i}_{lod}_v'].copy(); f=_lib[f'{i}_{lod}_f']; a=np.ptp(v,0)
-    if a[1]>a[0]: v=v[:,[1,0,2]]; f=f[:,::-1]; a=a[[1,0,2]]
-    if flip: v[:,0]*=-1; f=f[:,::-1]
-    v*=np.array(size)/a; v[:,2]-=v[:,2].min(); E=Matrix.Rotation(yaw,3,'Z')@Matrix.Rotation(tilt,3,'X'); v=v@np.array(E).T+np.array(loc)
+    if _lib is None: _lib=rocklib()
+    v,f,uv,mt=_lib(i,lod); a=np.ptp(v,0)
+    if a[1]>a[0]: v=v[:,[1,0,2]]; f=f[:,::-1]; uv=uv[:,::-1]; a=a[[1,0,2]]
+    if flip: v[:,0]*=-1; f=f[:,::-1]; uv=uv[:,::-1]
+    v=v*np.array(size)/a; v[:,2]-=v[:,2].min(); E=Matrix.Rotation(yaw,3,'Z')@Matrix.Rotation(tilt,3,'X'); v=v@np.array(E).T+np.array(loc)
     if cull is not None:      # 剔除埋在牆裡、永遠看不到的面
-        n,d=np.array(cull[0]),cull[1]; f=f[(v[f].mean(1)@n)>d]; u,inv=np.unique(f,return_inverse=True); v=v[u]; f=inv.reshape(f.shape)
-    me=bpy.data.meshes.new('scan'); me.from_pydata(v.tolist(),[],f.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.materials.append(mat(m)); o=bpy.data.objects.new('scan',me); bpy.context.scene.collection.objects.link(o); box_uv(o); return o
+        n,d=np.array(cull[0]),cull[1]; k=(v[f].mean(1)@n)>d; f=f[k]; uv=uv[k]; u,inv=np.unique(f,return_inverse=True); v=v[u]; f=inv.reshape(f.shape)
+    me=bpy.data.meshes.new('scan'); me.from_pydata(v.tolist(),[],f.tolist()); me.uv_layers.new(name='UVMap').data.foreach_set('uv',uv.astype(np.float32).ravel()); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.materials.append(mat(mt)); o=bpy.data.objects.new('scan',me); bpy.context.scene.collection.objects.link(o)
+    mul=np.full((len(v),3),RC.uniform(.76,1.),np.float32); wet=None
+    if m=='stone_rust':       # 鐵鏽水：由上往下的流痕，凹處較深
+        st=vnoise(v*np.array([9,9,1.4]),1.,2)*.6+vnoise(v,3.4,3)*.6; k=(.30+.70*sstep(-.35,.45,st))[:,None]; mul=mul*(1-k*np.array([.02,.44,.68]))
+    if m=='stone_wet': wet=.55+.45*sstep(-.3,.3,vnoise(v,6.,5))
+    paint(o,mul,wet); detail_uv(o); return o
 def icicle(mb,p,L,r=.012):
     n=8; mb.tube([(p[0]+mb.r.uniform(-.002,.002),p[1]+mb.r.uniform(-.002,.002),p[2]-L*i/n) for i in range(n+1)],[max(.0006,r*(1-(i/n)**.8)*(1+.18*math.sin(i*2.6+p[0]*9))) for i in range(n+1)],'ice',seg=8)
 def join_all(name):
@@ -56,11 +61,14 @@ def join_all(name):
     D={}
     for o in [o for o in bpy.context.scene.objects if o.type=='MESH']: D.setdefault(o.data.materials[0].name,[]).append(o)
     for m,L in D.items():
-        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active=L[0]
+        level_col(L); bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active=L[0]
         if len(L)>1: bpy.ops.object.join()
         L[0].name=f'{name}__{m}'
-def finish(name):
+def finish(name,wet=None):
+    """wet(材質名, 座標(n,3)) → 濕度(n,) 或 None，寫進頂點色。"""
     join_all(name); t=0
+    for o in bpy.context.scene.objects:
+        if wet and o.type=='MESH': w=wet(o.data.materials[0].name,coords(o)); w is not None and paint(o,None,w)
     for o in bpy.context.scene.objects:
         if o.type=='MESH': o.data.calc_loop_triangles(); t+=len(o.data.loop_triangles)
     export(name); print('TRIS',name,t,{o.name.split('__')[1]:len(o.data.loop_triangles) for o in bpy.context.scene.objects if o.type=='MESH'})
@@ -120,17 +128,17 @@ def bridge():
     rr=random.Random(5)
     for sg in(-1,1):
         for lvl,(n,z) in enumerate(((5,-1.55),(4,-1.12),(4,-.72))):
-            for i in range(n): scan(rr.choice([1,2,8,9,12,14,16]),(rr.uniform(.5,.72),rr.uniform(.45,.6),.5),(sg*(3.36+.05*lvl+rr.uniform(-.05,.05)),(i-(n-1)/2)*2.25/n+rr.uniform(-.05,.05),z),yaw=math.pi/2+rr.uniform(-.25,.25),m='stone_wet' if lvl==0 else 'stone_dark',lod=1,flip=rr.random()<.5)
+            for i in range(n): scan(rr.choice([1,2,8,9,12,14,16]),(rr.uniform(.5,.72),rr.uniform(.45,.6),.5),(sg*(3.36+.05*lvl+rr.uniform(-.05,.05)),(i-(n-1)/2)*2.25/n+rr.uniform(-.05,.05),z),yaw=math.pi/2+rr.uniform(-.25,.25),m='stone_dark',lod=1,flip=rr.random()<.5)
         for y in(-1.3,1.3): scan(rr.choice([1,2,8]),(.8,.6,.75),(sg*3.55,y,-.62),yaw=rr.uniform(0,3),m='stone_dark',lod=0)
-        for y in(-.85,.85): scan(rr.choice([13,14,16]),(.62,.55,.5),(sg*1.95,y,-1.85),yaw=rr.uniform(0,3),m='stone_wet',lod=1)
+        for y in(-.85,.85): scan(rr.choice([13,14,16]),(.62,.55,.5),(sg*1.95,y,-1.85),yaw=rr.uniform(0,3),m='stone_dark',lod=1)
     st=[o for o in bpy.context.scene.objects if o.name.startswith('scan')]; snow_on([o for o in st if abs(o.data.vertices[0].co.y)>1.0 and o.data.vertices[0].co.z>-.7],T=.11,R=.11,res=.03,seed=2)
     ic=MB(4)
     for sg in(-1,1):
         x=-3.
         while x<3.: x+=ic.r.uniform(.08,.5); icicle(ic,(x,sg*(.9),arch(x)-.165),ic.r.uniform(.04,.17),ic.r.uniform(.006,.011))
-    ic.build('ic'); finish('bridge')
+    ic.build('ic'); wl=-.6-LAYOUT['frames']['bridge']['pos'][1]; finish('bridge',lambda m,P:sstep(.11,.04,P[:,2]-wl-.05*vnoise(P,5.,1)) if m.startswith('scan_') else None)
 # ================================================================ 共用零件
-def rev(mb,c,prof,m,seg=96,rad=None,sx=1.,sy=1.,uvr=None):
+def rev(mb,c,prof,m,seg=96,rad=None,sx=1.,sy=1.,uvr=None,stave=0):
     """旋轉體，rad(th,z)→半徑倍率；法線由幾何求得。prof 由下外側往上，可折回內壁。"""
     c=Vector(c); n=len(prof); P=[]
     for r,z in prof: P.append([Vector((r*(rad(2*math.pi*i/seg,z) if rad else 1)*math.cos(2*math.pi*i/seg)*sx,r*(rad(2*math.pi*i/seg,z) if rad else 1)*math.sin(2*math.pi*i/seg)*sy,z)) for i in range(seg)])
@@ -139,6 +147,11 @@ def rev(mb,c,prof,m,seg=96,rad=None,sx=1.,sy=1.,uvr=None):
         if j: L+=math.hypot(prof[j][0]-prof[j-1][0],prof[j][1]-prof[j-1][1])
         for i in range(w):
             a=P[j][(i+1)%seg]-P[j][(i-1)%seg]; b=P[min(j+1,n-1)][i%seg]-P[max(j-1,0)][i%seg]; q=a.cross(b); q=q.normalized() if q.length>1e-12 else Vector((0,0,1 if prof[j][1]>prof[0][1] else -1)); V.append(c+P[j][i%seg]); N.append(q); U.append((2*math.pi*ur*i/seg,L))
+    if stave:       # 一片片側板各自取樣：U 沿側板高度、V 在貼圖的單一片木板內
+        for k0 in range(0,seg,stave):
+            v0=hboard(mb.rc,2*math.pi*ur*stave/seg); u0=mb.rc.random()*1.8; I=[j*w+i for j in range(n) for i in range(k0,k0+stave+1)]; q=stave+1
+            mb.raw(m,[V[i] for i in I],[N[i] for i in I],[(u0+U[i][1],v0+U[i][0]-2*math.pi*ur*k0/seg) for i in I],[(j*q+i,j*q+i+1,(j+1)*q+i+1,(j+1)*q+i) for j in range(n-1) for i in range(stave)],None,True)
+        return
     mb.raw(m,V,N,U,[(j*w+i,j*w+i+1,(j+1)*w+i+1,(j+1)*w+i) for j in range(n-1) for i in range(seg)])
 def soft(mb,c,size,m,rotz=0.,p=(5,3),n=12,amp=.0,rx=0.,seed=0):
     """超橢球方塊：毛巾、座墊、木屐底等圓角軟物。p=(平面指數,側面指數)。"""
@@ -156,7 +169,7 @@ def soft(mb,c,size,m,rotz=0.,p=(5,3),n=12,amp=.0,rx=0.,seed=0):
             F=[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(n) for i in range(n)]; mb.raw(m,V,N,U,F if sg>0 else [f[::-1] for f in F])
 def staved(k,depth=.02): return lambda th,z:1-depth*math.exp(-(((th*k/6.28318+.5)%1-.5)/.035)**2)
 def bucket(mb,c,r=.125,h=.19,m='hinoki',handle=None,rot=0.,hoop='copper'):
-    x,y,z=c; k=17; t=.013; f=staved(k,.018); rev(mb,c,[(0,.022),(r*.86-t,.022)][::-1] if False else [(r*.86,0),(r*.87,.003),(r*.94,h*.5),(r-.003,h-.006),(r-.006,h),(r-t,h),(r-t-.002,h-.004),(r*.94-t,h*.5),(r*.87-t,.024),(0,.024)],m,seg=k*8,rad=f)
+    x,y,z=c; k=17; t=.013; f=staved(k,.018); rev(mb,c,[(0,.022),(r*.86-t,.022)][::-1] if False else [(r*.86,0),(r*.87,.003),(r*.94,h*.5),(r-.003,h-.006),(r-.006,h),(r-t,h),(r-t-.002,h-.004),(r*.94-t,h*.5),(r*.87-t,.024),(0,.024)],m,seg=k*8,rad=f,stave=8)
     for q in(.2,.72): rr=r*(.86+.14*q); rev(mb,(x,y,z+h*q),[(rr-.001,-.008),(rr+.0035,-.007),(rr+.004,0),(rr+.0035,.007),(rr-.001,.008)],hoop,seg=96)
     if handle:
         d=Vector((math.cos(rot),math.sin(rot),0))
@@ -285,7 +298,7 @@ def gable(mb,hx,hy,ph,ze,sl,T=.25,cover='bark',ice=True,seed=1,step=.36):
             while x<hx-.05:
                 if noise.noise(Vector((x*1.3,s*4,seed)))>-.35: icicle(mb,(x,s*(hy+.055),zr(hy)+.05),r.uniform(.05,.2)+(r.uniform(.1,.3) if r.random()<.25 else 0),r.uniform(.006,.014))
                 x+=r.uniform(.035,.16)
-def planks(mb,x0,x1,y0,y1,z,w=.12,t=.028,m='hinoki',cut=None,gap=.005,wet=None,warp=.002,L=(1.2,2.4)):
+def planks(mb,x0,x1,y0,y1,z,w=.12,t=.028,m='hinoki',cut=None,gap=.005,wet=None,warp=.002,L=(1.2,2.4),seg_=.5):
     """沿 X 的地板/踏板，cut(y0,y1)->[(xa,xb)] 要挖掉的區間。wet(xm,ym)->bool 換濕材。"""
     y=y0
     while y<y1-.02:
@@ -295,7 +308,7 @@ def planks(mb,x0,x1,y0,y1,z,w=.12,t=.028,m='hinoki',cut=None,gap=.005,wet=None,w
         for s,e in seg:
             x=s
             while x<e-.01:
-                l=mb.r.uniform(*L); xe=e if e-x-l<.4 else x+l; mb.beam((x+.0015,y+ww/2,z-t/2+mb.r.uniform(-.0015,.0015)),(xe-.0015,y+ww/2,z-t/2+mb.r.uniform(-.0015,.0015)),ww-gap,t,'hinoki_wet' if wet and wet((x+xe)/2,y+ww/2) else m,.004,seg=.5,warp=warp); x=xe
+                l=mb.r.uniform(*L); xe=e if e-x-l<.4 else x+l; mb.beam((x+.0015,y+ww/2,z-t/2+mb.r.uniform(-.0015,.0015)),(xe-.0015,y+ww/2,z-t/2+mb.r.uniform(-.0015,.0015)),ww-gap,t,m,.004,seg=seg_,warp=warp); x=xe
         y+=ww
 def scans(rr,L,m='stone_dark',lod=1):
     for x,y,z,w,d,h in L: scan(rr.choice([1,2,3,8,9,10,12,13,14,15,16]),(w,d,h),(x,y,z),yaw=rr.uniform(0,6.28),m=m if isinstance(m,str) else rr.choice(m),lod=lod,tilt=rr.uniform(-.12,.12),flip=rr.random()<.5)
@@ -313,7 +326,7 @@ def hinoki():
     reset(); mb=MB(21); r=mb.r; FR='hinoki'; ZF=.33; ZR=ZF+.45; ZB=ZR-.75; tx0,tx1,ty0,ty1=-1.15,1.85,-.95,1.25; W=.055
     # 地板：土台、根太、板，槽四周留排水溝
     g=.075; cut=lambda a,b:[(tx0-g,tx1+g)]
-    for ya,yb in((-2.1,ty0-g),(ty0-g,ty1+g),(ty1+g,2.1)): planks(mb,-2.6,2.6,ya,yb,ZF,.125,.03,'hinoki',cut if ya==ty0-g else None,wet=lambda x,y:max(tx0-x,x-tx1,ty0-y,y-ty1)<.5+.25*math.sin(x*3.1) or r.random()<.12,L=(.9,1.9))
+    for ya,yb in((-2.1,ty0-g),(ty0-g,ty1+g),(ty1+g,2.1)): planks(mb,-2.6,2.6,ya,yb,ZF,.125,.03,'hinoki',cut if ya==ty0-g else None,L=(1.6,2.9),seg_=.13)
     for x in np.linspace(-2.45,2.45,9): 
         for a,b in((-2.05,ty0-g-.02),(ty1+g+.02,2.05)): mb.box((x,(a+b)/2,ZF-.075),(.07,b-a,.09),'wood_dark',.006)
     for y in(-2.04,2.04): mb.box((0,y,ZF-.10),(5.16,.09,.14),'wood_dark',.01); 
@@ -322,28 +335,28 @@ def hinoki():
         for y in(-2.02,2.02): soft(mb,(x,y,.05),(.3,.28,.3),'stone_cut',x*.1,(7,6),8,.014,seed=x)
     for (x0,x1,y0,y1) in((tx0-g,tx1+g,ty0-g,ty0),(tx0-g,tx1+g,ty1,ty1+g),(tx0-g,tx0,ty0,ty1),(tx1,tx1+g,ty0,ty1)): mb.box(((x0+x1)/2,(y0+y1)/2,ZF-.08),(x1-x0+.02,y1-y0+.02,.03),'stone_floor',.003)
     x=tx0-g+.02
-    while x<tx1+g: [mb.box((x,y,ZF-.012),(.014,g-.006,.02),'hinoki_wet',.002,seg=0) for y in(ty0-g/2,ty1+g/2)]; x+=.034
+    while x<tx1+g: [mb.box((x,y,ZF-.012),(.014,g-.006,.02),'hinoki',.002,seg=0) for y in(ty0-g/2,ty1+g/2)]; x+=.034
     y=ty0
-    while y<ty1: [mb.box((x,y,ZF-.012),(g-.006,.014,.02),'hinoki_wet',.002,seg=0) for x in(tx0-g/2,tx1+g/2)]; y+=.034
+    while y<ty1: [mb.box((x,y,ZF-.012),(g-.006,.014,.02),'hinoki',.002,seg=0) for x in(tx0-g/2,tx1+g/2)]; y+=.034
     # 槽：三段厚板，隅角交錯組接（出頭 12mm）
     H=(ZR-.04-ZB+.05)/3
     for k in range(3):
         zc=ZB-.05+H*(k+.5); lx=.012 if k%2==0 else -W; ly=.012 if k%2 else -W
         for s,y in((-1,ty0),(1,ty1)):
-            mb.beam((tx0-lx,y-s*.0175,zc),(tx1+lx,y-s*.0175,zc),.035,H-.0015,'hinoki',.004,seg=.4,warp=.001); mb.beam((tx0+W-.002,y-s*.045,zc),(tx1-W+.002,y-s*.045,zc),.02,H-.0015,'hinoki_wet',.003,seg=.4)
+            mb.beam((tx0-lx,y-s*.0175,zc),(tx1+lx,y-s*.0175,zc),.035,H-.0015,'hinoki',.004,seg=.15,warp=.001); mb.beam((tx0+W-.002,y-s*.045,zc),(tx1-W+.002,y-s*.045,zc),.02,H-.0015,'hinoki',.003,seg=.4)
         for s,x in((-1,tx0),(1,tx1)):
-            mb.beam((x-s*.0175,ty0-ly,zc),(x-s*.0175,ty1+ly,zc),.035,H-.0015,'hinoki',.004,seg=.4,warp=.001); mb.beam((x-s*.045,ty0+W-.002,zc),(x-s*.045,ty1-W+.002,zc),.02,H-.0015,'hinoki_wet',.003,seg=.4)
+            mb.beam((x-s*.0175,ty0-ly,zc),(x-s*.0175,ty1+ly,zc),.035,H-.0015,'hinoki',.004,seg=.15,warp=.001); mb.beam((x-s*.045,ty0+W-.002,zc),(x-s*.045,ty1-W+.002,zc),.02,H-.0015,'hinoki',.003,seg=.4)
     for x in np.linspace(tx0+.35,tx1-.35,4): [mb.box((x,y,(ZF+ZR)/2-.03),(.07,.028,ZR-ZF-.02),'hinoki',.006) for y in(ty0-.014,ty1+.014)]    # 立框
     for y in np.linspace(ty0+.35,ty1-.35,3): [mb.box((x,y,(ZF+ZR)/2-.03),(.028,.07,ZR-ZF-.02),'hinoki',.006) for x in(tx0-.014,tx1+.014)]
     E=.125    # 槽緣：寬厚木，長邊蓋短邊並出頭，隅角木栓
-    for s,y in((-1,ty0),(1,ty1)): mb.beam((tx0-.11,y-s*.03,ZR-.0225),(tx1+.11,y-s*.03,ZR-.0225),E,.045,'hinoki_wet',.012,seg=.3,warp=.001)
-    for s,x in((-1,tx0),(1,tx1)): mb.beam((x-s*.03,ty0+.093,ZR-.0235),(x-s*.03,ty1-.093,ZR-.0235),E,.045,'hinoki_wet',.012,seg=.3,warp=.001)
+    for s,y in((-1,ty0),(1,ty1)): mb.beam((tx0-.11,y-s*.03,ZR-.0225),(tx1+.11,y-s*.03,ZR-.0225),E,.045,'hinoki',.012,seg=.08,warp=.001)
+    for s,x in((-1,tx0),(1,tx1)): mb.beam((x-s*.03,ty0+.093,ZR-.0235),(x-s*.03,ty1-.093,ZR-.0235),E,.045,'hinoki',.012,seg=.08,warp=.001)
     for x in(tx0+.03,tx1-.03):
         for y in(ty0+.03,ty1-.03): 
             for q in(-.03,.03): mb.box((x+q,y,ZR+.001),(.018,.018,.006),'wood_mid',.002,seg=0)
     planks(mb,tx0+W,tx1-W,ty0+W,ty1-W,ZB,.18,.035,'hinoki',gap=.004,L=(5,6))      # 槽底板
-    planks(mb,tx0+W,tx1-W,ty1-W-.36,ty1-W,ZB+.33,.118,.032,'hinoki_wet',gap=.006,L=(5,6)); 
-    for x in np.linspace(tx0+.2,tx1-.2,4): mb.box((x,ty1-W-.18,ZB+.15),(.05,.3,.3),'hinoki_wet',.005)
+    planks(mb,tx0+W,tx1-W,ty1-W-.36,ty1-W,ZB+.33,.118,.032,'hinoki',gap=.006,L=(5,6)); 
+    for x in np.linspace(tx0+.2,tx1-.2,4): mb.box((x,ty1-W-.18,ZB+.15),(.05,.3,.3),'hinoki',.005)
     ZW=ZR-.015; ix0,ix1,iy0,iy1=tx0+W+.0375,tx1-W-.0375,ty0+W+.0375,ty1-W-.0375
     BATHS['hinoki']=dict(frame=FR,type='rect',z=round(ZW,4),shape=dict(x0=round(ix0,4),x1=round(ix1,4),y0=round(iy0,4),y1=round(iy1,4)),rim=dict(x0=tx0-.0325,x1=tx1+.0325,y0=ty0-.0325,y1=ty1+.0325),floor=ZB,overflow=True)
     # 屋架
@@ -369,7 +382,14 @@ def hinoki():
     # 踏石（左側入口）與四周石、雪
     rr=random.Random(4); scan(14,(1.05,.62,.32),(-3.02,-.4,-.13),1.57,'stone_dark',0); scans(rr,[(-2.95,-1.7,-.2,.6,.5,.45),(-2.9,1.3,-.2,.8,.55,.6),(2.95,-1.4,-.25,.9,.6,.62),(3.0,.5,-.2,.6,.5,.5),(-1.6,-2.5,-.22,.7,.5,.48),(-.8,-2.62,-.2,.45,.4,.36),(1.3,-2.55,-.25,.95,.6,.6),(2.3,-2.5,-.2,.55,.45,.42)],lod=1)
     st=[o for o in bpy.context.scene.objects if o.name.startswith('scan')]; snow_on(st[1:],T=.13,R=.13,res=.026,seed=5)
-    finish('hinoki')
+    def wet(m,P):      # 槽內與水線、槽緣溢水、排水溝一圈、沖洗處：其餘地板是乾的
+        if m not in('hinoki','stone_floor'): return None
+        x,y,z=P.T; n=vnoise(P,2.3,1)*.6+vnoise(P,6.5,2)*.4; d=np.maximum(np.maximum(tx0-x,x-tx1),np.maximum(ty0-y,y-ty1)); w=np.zeros(len(P))
+        fl=z<ZF+.01; w=np.where(fl,sstep(.62,.16,d+.30*n),w)
+        for cx,cy,rr_ in((-1.45,-1.42,.42),(1.75,-1.5,.36)): w=np.where(fl,np.maximum(w,sstep(rr_*1.25,rr_*.7,np.hypot(x-cx,y-cy)+.16*n)),w)
+        rim=(z>ZR-.055)&(d<.10)&(z<ZR+.004); w=np.where(rim,np.clip(.62+.75*n,.12,1),w); out=(z<=ZR-.055)&(d>-.05)&(d<.03)&(z>ZF+.01); w=np.where(out,.75*sstep(.15,.45,n+.30-1.6*(ZR-z)),w)
+        return np.where((d<=-.05)&(z<ZW+.02+.02*n),1.,w)
+    finish('hinoki',wet)
 # ================================================================ 足湯
 def ashiyu():
     reset(); mb=MB(31); r=mb.r; FR='ashiyu'; ZD=.2; ZW=.41; ZR=.45; ZB=.06; hx,hy=2.5,.35
@@ -440,19 +460,19 @@ def terrace():
             dy=0 if a<y<b else min(abs(a-y),abs(b-y)); R0=.872
             if dy<R0: h=math.sqrt(R0*R0-dy*dy); o.append((x-h,x+h))
         return o
-    planks(mb,-3.05,2.42,-3.36,-.05,.15,.088,.034,'hinoki',cut,gap=.018,wet=lambda x,y:min(math.hypot(x-j[0],y-j[1]) for j in JAR)<1.0 and r.random()<.75,L=(5,6),warp=.002)
+    planks(mb,-3.05,2.42,-3.36,-.05,.15,.088,.034,'hinoki',cut,gap=.018,L=(2.2,3.6),warp=.002,seg_=.16)
     for x in np.linspace(-2.95,2.25,8):
         for y0 in np.arange(-3.3,-.1,.46):
             if min(math.hypot(x-j[0],y0+.23-j[1]) for j in JAR)>.95: mb.box((x,y0+.235,.08),(.06,.46,.07),'wood_dark',.006)
     for y in(-3.38,-.03): mb.box((-.315,y,.085),(5.54,.045,.15),'wood_dark',.008)
     for x in(-3.07,2.44): mb.box((x,-1.7,.085),(.045,3.31,.15),'wood_dark',.008)
     for x,y,*_ in JAR:      # 圓木框（弧形枠木拼接）與卵石圈
-        rev(mb,(x,y,0),[(.888,.0),(.89,.02),(.89,.155),(.884,.163),(.876,.167),(.812,.167),(.804,.163),(.798,.155),(.798,.0)],'hinoki_wet',seg=160,rad=lambda th,z:1-(.006*math.exp(-(((th*10/6.28318+.5)%1-.5)/.012)**2) if .1<z<.16 else 0))
+        rev(mb,(x,y,0),[(.888,.0),(.89,.02),(.89,.155),(.884,.163),(.876,.167),(.812,.167),(.804,.163),(.798,.155),(.798,.0)],'hinoki',seg=160,rad=lambda th,z:1-(.006*math.exp(-(((th*10/6.28318+.5)%1-.5)/.012)**2) if .1<z<.16 else 0))
         mb.grid(lambda u,v,x=x,y=y:(x+(.55+.26*v)*math.cos(-u*6.28318),y+(.55+.26*v)*math.sin(-u*6.28318),.085+.022*noise.noise(Vector((u*60,v*5,x)))),96,6,'pebbles',(4.4,.26))
     # 主水槽（木樋）：櫓 → 三甕
     TY=1.25; z0,z1=1.30,1.02; X0,X1=6.5,-2.2; tz=lambda x:z0+(z1-z0)*(X0-x)/(X0-X1)
     for a,b in((6.55,3.6),(3.6,.6),(.6,-2.25)):
-        A,B=(a,TY,tz(a)),(b,TY,tz(b)); mb.beam(A,B,.2,.026,'hinoki_wet',.004,warp=.003)
+        A,B=(a,TY,tz(a)),(b,TY,tz(b)); mb.beam(A,B,.2,.026,'hinoki',.004,warp=.003)
         for s in(-1,1): mb.beam((a+.02,TY+s*.1,tz(a)+.06),(b-.02,TY+s*.1,tz(b)+.06),.024,.15,'wood_grey',.005,warp=.004)
     for x in(6.2,4.9,3.55,2.2,.6,-.8,-2.1):
         for s in(-1,1): mb.beam((x+r.uniform(-.02,.02),TY+s*.22,-.35),(x,TY+s*.125,tz(x)+.17),.06,.06,'wood_dark',.008,up=(1,0,0),warp=.004)
@@ -483,7 +503,7 @@ def terrace():
         poly=[rnd(pt(t,2*math.pi*i/48,-.012)) for i in range(48)]; BATHS[f'akayu{n+1}']=dict(frame=FR,type='poly',z=round(zz-.004,3),shape=poly,floor=t['f'])
         if n<2: x,y=pt(t,lip,.12); spout(f'akayu_fall{n+1}',FR,(x,y,zz-.012),TI[n+1]['z']-.004,(math.cos(lip),math.sin(lip)),.42 if n==0 else .5)
     a=Vector((4.95,TY-.08,tz(4.95)+.05)); m=Vector((4.9,.52,1.24)); 
-    mb.beam((4.9,TY-.05,tz(4.9)+.02),(4.9,.5,1.225),.15,.022,'hinoki_wet',.004); [mb.beam((4.9+s*.075,TY-.05,tz(4.9)+.06),(4.9+s*.075,.48,1.262),.02,.1,'wood_grey',.004) for s in(-1,1)]; spout('akayu_spout',FR,(4.9,.49,1.236),1.016,(0,-1),.12)
+    mb.beam((4.9,TY-.05,tz(4.9)+.02),(4.9,.5,1.225),.15,.022,'hinoki',.004); [mb.beam((4.9+s*.075,TY-.05,tz(4.9)+.06),(4.9+s*.075,.48,1.262),.02,.1,'wood_grey',.004) for s in(-1,1)]; spout('akayu_spout',FR,(4.9,.49,1.236),1.016,(0,-1),.12)
     # 源泉櫓
     yx,yy=7.2,3.6; HT=3.6; leg=lambda z:1.12-.30*z/HT
     for sx in(-1,1):
@@ -504,7 +524,7 @@ def terrace():
     for q in(.18,.82): zz=vz0+(vz1-vz0)*q; [mb.box((yx,yy+s*(vw+.034),zz),(2*vw+.1,.012,.05),'iron',.002) for s in(-1,1)]; [mb.box((yx+s*(vw+.034),yy,zz),(.012,2*vw+.1,.05),'iron',.002) for s in(-1,1)]
     t=MB(77); gable(t,1.28,1.25,.85,3.02,.55,.24,'bark',seed=12,step=.34); mb.merge(t,Matrix.Translation((yx,yy,0)))
     for s in(-1,1): mb.box((yx,yy+s*.85,2.95),(2.3,.12,.14),'wood_black',.012)
-    m=(yx-.42,TY+.02,tz(6.5)+.2); bamboo(mb,[(yx-.42,yy-vw+.05,vz0+.14),(yx-.42,2.2,1.72),m],.05,'bamboo_green',.3); spout('yagura_pipe',FR,(m[0],m[1],m[2]-.04),tz(6.6)+.03,(0,-1),.075); mb.beam((yx-.42-.3,TY,tz(6.6)-.0),(yx-.42+.45,TY,tz(6.6)),.26,.03,'hinoki_wet',.004); [mb.box((yx-.36,TY+s*.13,tz(6.6)+.09),(.82,.026,.2),'wood_grey',.005) for s in(-1,1)]; mb.box((yx+.05,TY,tz(6.6)+.09),(.026,.26,.2),'wood_grey',.005)
+    m=(yx-.42,TY+.02,tz(6.5)+.2); bamboo(mb,[(yx-.42,yy-vw+.05,vz0+.14),(yx-.42,2.2,1.72),m],.05,'bamboo_green',.3); spout('yagura_pipe',FR,(m[0],m[1],m[2]-.04),tz(6.6)+.03,(0,-1),.075); mb.beam((yx-.42-.3,TY,tz(6.6)-.0),(yx-.42+.45,TY,tz(6.6)),.26,.03,'hinoki',.004); [mb.box((yx-.36,TY+s*.13,tz(6.6)+.09),(.82,.026,.2),'wood_grey',.005) for s in(-1,1)]; mb.box((yx+.05,TY,tz(6.6)+.09),(.026,.26,.2),'wood_grey',.005)
     for s in(-1,1): mb.beam((yx+1.35+.0,yy-.4+s*.2,-.05),(yx+1.0,yy-.4+s*.2,2.45),.05,.075,'wood_grey',.008,up=(1,0,0))      # 梯子
     for k in range(8): q=(k+.6)/8; mb.beam((yx+1.35-.35*q,yy-.64,-.05+2.5*q),(yx+1.35-.35*q,yy-.16,-.05+2.5*q),.045,.035,'wood_grey',.006)
     lantern_box(mb,(yx-.95,yy-1.3,1.25),.22,.32,hang=1.7); mb.box((yx-.95,yy-1.15,1.72),(.05,.5,.05),'wood_black',.006); LIGHTS.append(dict(name='yagura_hang',frame=FR,p=[yx-.95,yy-1.3,1.4],kind='hanging',size=.22))
@@ -538,7 +558,7 @@ def terrace():
     bk=MB(8)
     for (xa,ya),(xb,yb),n_ in(((XL-.1,YF-.0),(XR,YF),(0,-1)),((XL-.1,YF),(XL-.1,3.4),(-1,0))):
         L=math.hypot(xb-xa,yb-ya); d=((xb-xa)/L,(yb-ya)/L); front=n_[1]!=0; bat=lambda z:.42*(-z/3.8)**1.35
-        bk.grid(lambda u,v:(xa+d[0]*u*L+n_[0]*(bat(-3.9*v)-.02),ya+d[1]*u*L+n_[1]*(bat(-3.9*v)-.02),-.02-3.9*v),40,20,'stone_dark',(L,3.9),flip=not front)
+        bk.grid(lambda u,v:(xa+d[0]*u*L+n_[0]*(bat(-3.9*v)-.02),ya+d[1]*u*L+n_[1]*(bat(-3.9*v)-.02),-.02-3.9*v),40,20,'stone_face',(L,3.9),flip=not front)
         z=-3.95; row=0
         while z<-.1:
             h=rr.uniform(.4,.56)*(1.12 if row<2 else .95); h=min(h,.02-z+.03) if z+h>-.12 else h; s=rr.uniform(-.3,0)
@@ -567,7 +587,7 @@ def terrace():
                     w=rr.uniform(.27,.46); j=min(720,int(np.searchsorted(L,q+w/2))); c=P[j]; q+=w*.9; t_=P[min(j+3,720)]-P[max(j-3,0)]; nn=np.array([t_[1],-t_[0]]); nn/=np.linalg.norm(nn); h=H/rows*rr.uniform(1.0,1.16)
                     if skip and c[1]>tt['c'][1]+tt['b']*.55: continue
                     if row==1 and np.hypot(*(c-lipxy))<.36: continue
-                    g=c-nn*(.035*row+rr.uniform(0,.03)); scan(rr.choice([1,2,8,9,12,14,15,16,3]),(w*1.12,.30,h),(g[0],g[1],low-.02+row*H/rows*.92),math.atan2(t_[1],t_[0])+rr.choice([0,math.pi])+rr.uniform(-.1,.1),rr.choice(['stone_rust','stone_rust','stone_wet','stone_rust','stone_wet']),2,flip=rr.random()<.5,cull=((nn[0],nn[1],0),float(nn@g)-.02))
+                    g=c-nn*(.035*row+rr.uniform(0,.03)); scan(rr.choice([1,2,8,9,12,14,15,16,3]),(w*1.12,.30,h),(g[0],g[1],low-.02+row*H/rows*.92),math.atan2(t_[1],t_[0])+rr.choice([0,math.pi])+rr.uniform(-.1,.1),rr.choice(['stone_rust','stone_rust','stone_dark','stone_rust','stone_dark']),2,flip=rr.random()<.5,cull=((nn[0],nn[1],0),float(nn@g)-.02))
     masonry(rr,.20,True,lambda *a,**k:None)   # 只推進亂數，讓高台其他石頭維持原樣
     r3=random.Random(77); masonry(r3,.235,False,scan)   # 四面都砌石
     for n,tt in enumerate(TI):      # 壓在池緣上的石頭：把池緣打斷，不是一整圈同樣的管子
@@ -578,14 +598,24 @@ def terrace():
                 for k in range(r3.choice([1,2,3]) if r3.random()<.62 else 0):   # 小石頭只跟著大石頭出現，不零散擺放
                     w=(r3.uniform(.32,.50) if n<2 else r3.uniform(.20,.30)) if k==0 else r3.uniform(.08,.17); aa=a+(k*.21+(.08 if k else 0))/per; x,y=pt(tt,aa,r3.uniform(.10,.17)); x2,y2=pt(tt,aa+.05,.13); x1,y1=pt(tt,aa-.05,.13)
                     if n==2 and min(math.hypot(x-5.8,y+2.7),math.hypot(x-2.4,y-1.6))<.80: continue   # 不要擋住池邊兩盞燈籠
-                    scan(r3.choice([1,2,8,9,12,14,15,16,3]),(w*1.15,w*r3.uniform(.7,.9),w*r3.uniform(.5,.75)),(x,y,tt['z']-w*.30+(.018 if w<.18 else 0)),math.atan2(y2-y1,x2-x1)+r3.uniform(-.35,.35),r3.choice(['stone_wet','stone_rust','stone_rust','stone_rust']),2,flip=r3.random()<.5)
+                    scan(r3.choice([1,2,8,9,12,14,15,16,3]),(w*1.15,w*r3.uniform(.7,.9),w*r3.uniform(.5,.75)),(x,y,tt['z']-w*.30+(.018 if w<.18 else 0)),math.atan2(y2-y1,x2-x1)+r3.uniform(-.35,.35),r3.choice(['stone_dark','stone_rust','stone_rust','stone_rust']),2,flip=r3.random()<.5)
             a+=r3.uniform(.75,1.7)/per
-    for a in np.arange(.1,6.28,.20): w=r3.uniform(.26,.44); x,y=pt(t,a,.215+r3.uniform(-.02,.03)); scan(r3.choice([1,2,8,9,12,14,15,16]),(w*1.1,.30,r3.uniform(.22,.30)),(x,y,.155+r3.uniform(-.03,.03)),math.atan2(y-t['c'][1],x-t['c'][0])+math.pi/2+r3.uniform(-.1,.1),r3.choice(['stone_wet','stone_rust','stone_rust']),2,flip=r3.random()<.5,cull=((math.cos(a),math.sin(a),0),math.cos(a)*x+math.sin(a)*y-.03))   # 最下層池壁的上排石
-    for a in np.arange(0,6.28,.235): w=rr.uniform(.34,.66); x,y=pt(t,a,.27+rr.uniform(-.03,.06)); scan(rr.choice([1,2,8,9,12,13,14,15,16]),(w,w*.66,rr.uniform(.42,.6)),(x,y,-.12),math.atan2(y-t['c'][1],x-t['c'][0])+math.pi/2,rr.choice(['stone_wet','stone_rust']),2,flip=rr.random()<.5,cull=((math.cos(a),math.sin(a),0),math.cos(a)*x+math.sin(a)*y-.12))
-    scan(14,(.9,.55,.3),(3.7,-2.72,-.07),.2,'stone_wet',0); scan(16,(.75,.5,.28),(4.7,-2.8,-.08),-.1,'stone_dark',0)
+    for a in np.arange(.1,6.28,.20): w=r3.uniform(.26,.44); x,y=pt(t,a,.215+r3.uniform(-.02,.03)); scan(r3.choice([1,2,8,9,12,14,15,16]),(w*1.1,.30,r3.uniform(.22,.30)),(x,y,.155+r3.uniform(-.03,.03)),math.atan2(y-t['c'][1],x-t['c'][0])+math.pi/2+r3.uniform(-.1,.1),r3.choice(['stone_dark','stone_rust','stone_rust']),2,flip=r3.random()<.5,cull=((math.cos(a),math.sin(a),0),math.cos(a)*x+math.sin(a)*y-.03))   # 最下層池壁的上排石
+    for a in np.arange(0,6.28,.235): w=rr.uniform(.34,.66); x,y=pt(t,a,.27+rr.uniform(-.03,.06)); scan(rr.choice([1,2,8,9,12,13,14,15,16]),(w,w*.66,rr.uniform(.42,.6)),(x,y,-.12),math.atan2(y-t['c'][1],x-t['c'][0])+math.pi/2,rr.choice(['stone_dark','stone_rust']),2,flip=rr.random()<.5,cull=((math.cos(a),math.sin(a),0),math.cos(a)*x+math.sin(a)*y-.12))
+    scan(14,(.9,.55,.3),(3.7,-2.72,-.07),0.2,'stone_dark',0); scan(16,(.75,.5,.28),(4.7,-2.8,-.08),-.1,'stone_dark',0)
     out=[(-3.6,-1.0,.8),(-3.7,-2.4,.55),(-3.5,.6,.95),(2.75,.3,.6),(6.9,-1.6,.8),(7.0,-.4,.55),(3.0,2.4,1.0),(.2,2.6,.8),(-1.2,2.2,.6),(5.2,4.6,1.1),(8.9,2.4,.8),(8.7,4.6,.95),(-2.3,3.4,1.1),(-4.2,1.6,.6)]
     n1=set(bpy.context.scene.objects); scans(rr,[(x,y,-.22*w-.30,w,w*.75,w*.72+.25) for x,y,w in out],['stone_dark'],2); snow_on([o for o in bpy.context.scene.objects if o not in n1],T=.14,R=.14,res=.03,seed=9)
-    finish('terrace')
+    falls=[q for q in SPOUTS if q['name'].startswith('akayu')]
+    def wet(m,P):
+        x,y,z=P.T; n=vnoise(P,2.6,1)*.6+vnoise(P,8.,2)*.4
+        if m=='hinoki':
+            d=np.min([np.hypot(x-j[0],y-j[1]) for j in JAR],0); w=np.where((z<.2)&(d<2.6),sstep(1.28,.98,d+.30*n),0.); return np.where((z>.8)&(np.abs(y-TY)<.2),.85,w)
+        if not m.startswith(('scan_','stone_')): return None
+        w=np.zeros(len(P))
+        for q in(1,2,3): b=BATHS[f'akayu{q}']; d=sdist(P[:,:2],b['shape']); w=np.maximum(w,sstep(.30,.10,d)*sstep(.065+.04*n,.0+.04*n,z-b['z'])*(z>b['z']-.16))   # 只有池緣那一圈
+        for q in falls: d=np.hypot(x-q['from'][0]-q['dir'][0]*.18,y-q['from'][1]-q['dir'][1]*.18); w=np.maximum(w,sstep(.55,.25,d+.18*n)*(z<q['from'][2]+.05))
+        return w
+    finish('terrace',wet)
 
 def shots(name):
     W=(1,.58,.26); S={

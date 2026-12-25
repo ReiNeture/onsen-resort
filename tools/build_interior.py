@@ -18,7 +18,7 @@ FZ=.45; b=K(77); R=random.Random(4)
 X=Vector((1,0,0)); Y=Vector((0,1,0))
 # ------------------------------------------------ 殼
 RF=random.Random(20)
-def floor(x0,x1,y0,y1,along='x',w=.18,hole=None,m='wood_mid'):
+def floor(x0,x1,y0,y1,along='x',w=.18,hole=None,m='wood_floor'):
     """一片片地板：板長錯落、2 mm 縫、3 mm 倒角、每片 UV 起點與方向不同；木紋放大到一片只有兩三道深紋，板與板才分得開"""
     a0,a1,c0,c1=(x0,x1,y0,y1) if along=='x' else (y0,y1,x0,x1); n=max(1,round((c1-c0)/w)); ww=(c1-c0)/n; prev=[]; h=None
     if hole: h=hole if along=='x' else (hole[2],hole[3],hole[0],hole[1])
@@ -172,7 +172,7 @@ def cushion(c,sx,sy,h,m,rot=0,tuft=True,seed=0,lean=None,tassel=True,puff=False)
                 p=f(su,sv,1); o=Rm@Vector((su*2-1,sv*2-1,0)).normalized(); sd=o.cross(Z); gz=c.z+.003-p.z; k0=p+o*.009; b.lathe(k0,[(0,-.0075),(.0055,-.005),(.0075,0),(.0055,.005),(0,.0075)],tm,12)
                 for i in range(13):
                     q=(i/12-.5)*2; w_=q*.017+r_.uniform(-.002,.002); l=r_.uniform(.040,.050); b.tube([k0+o*.004+sd*q*.004,k0+o*(.016)+sd*w_*.5+Z*(gz*.35+.003*r_.random()),k0+o*(l*.65)+sd*w_*.9+Z*gz*.85,k0+o*l+sd*w_*1.15+Z*gz],[.0015,.0014,.0014,.0011],tm,3,caps=False,smooth=False)
-def zaisu(x,y,face,m='wood_dark',cm='fabric_navy'):
+def zaisu(x,y,face,m='wood_table',cm='fabric_navy'):
     """和室椅：face=面向角度(0=+Y)。座板+彎曲背板+座墊"""
     M=Matrix.Translation((x,y,FZ))@Matrix.Rotation(face,4,'Z'); t=K(R.randrange(999)); rsweep(t,[(-.22,0,.035),(.22,0,.035)],.42,.018,.005,m)
     for s in(-1,1): rsweep(t,[(s*.17,-.2,.013),(s*.17,.19,.013)],.035,.026,.005,m)
@@ -239,10 +239,10 @@ def wagasa(p0,p1,m='fabric_red'):
 def label(txt,c,size,m,n,vertical=False): b.text(txt,c,size,m,n,(0,0,1),vertical,depth=.0015)
 # ================================================ 玄關・帳場
 # 鞋櫃（右側、面向 -X 的土間側牆）
-bx,y0,y1=1.60,.45,1.75; b.box((bx+.0,(y0+y1)/2,.98),(.40,y1-y0+.06,.035),'wood_mid',.008); b.box((bx,(y0+y1)/2,.10),(.36,y1-y0,.06),'wood_dark',.006)
-for y in(y0,y0+.433,y0+.866,y1): b.box((bx,y,.54),(.36,.022,.86),'wood_mid',.004)
-for z in(.13,.34,.55,.76): b.box((bx,(y0+y1)/2,z),(.35,y1-y0,.016),'wood_mid',.003)
-b.boards(Fr((1.78,0,0),Y,-X),y0,y1,.12,.97,0,'wood_dark',w=.2,t=.01)
+bx,y0,y1=1.60,.45,1.75; b.box((bx+.0,(y0+y1)/2,.98),(.40,y1-y0+.06,.035),'wood_table',.008); b.box((bx,(y0+y1)/2,.10),(.36,y1-y0,.06),'wood_table',.006)
+for y in(y0,y0+.433,y0+.866,y1): b.box((bx,y,.54),(.36,.022,.86),'wood_table',.004)
+for z in(.13,.34,.55,.76): b.box((bx,(y0+y1)/2,z),(.35,y1-y0,.016),'wood_table',.003)
+b.boards(Fr((1.78,0,0),Y,-X),y0,y1,.12,.97,0,'wood_table',w=.2,t=.01)
 for i,(yy,z) in enumerate([(y0+.21,.138),(y0+.64,.138),(y0+1.08,.348),(y0+.2,.558),(y0+.65,.558),(y0+1.07,.768)]): geta(bx-.02,yy,z,math.pi/2,('fabric_navy','fabric_red','fabric_green')[i%3])
 vase((bx,1.42,.998),.26,.085,'ceramic_ash'); ikebana((bx,1.42,1.22),.55,3); b.box((bx-.02,.78,1.003),(.26,.34,.012),'fabric_beige',.004); vase((bx,.74,1.01),.09,.05,'ceramic_blue')
 for i,(x,y,rt) in enumerate([(-.62,1.38,.05),(-.33,1.40,-.04),(.38,1.36,.03),(.72,1.33,.12)]): geta(x,y,.052,math.pi+rt,('fabric_red','fabric_navy','fabric_navy','fabric_green')[i])
@@ -250,9 +250,9 @@ for i,(x,y,rt) in enumerate([(-.62,1.38,.05),(-.33,1.40,-.04),(.38,1.36,.03),(.7
 b.lathe((-1.55,.62,.052),[(0,0),(.12,0),(.125,.01),(.145,.2),(.15,.42),(.155,.44),(.145,.445),(.138,.42),(.13,.2),(.11,.03),(0,.03)],'ceramic_brown',36,wob=.03)
 for i,(dx,dy,tx,ty) in enumerate(((-.05,0,-.09,.03),(.045,.03,.10,.06),(0,-.05,.02,-.08))): wagasa((-1.55+dx,.62+dy,.10),(-1.55+tx,.62+ty,.92),('fabric_red','fabric_navy','fabric_green')[i])
 # 帳場櫃台（面向 +X）
-cx=-2.02; b.box((cx,2.45,FZ+.80),(.46,1.95,.05),'wood_mid',.012); b.boards(Fr((cx+.19,0,0),Y,X),1.55,3.35,FZ+.06,FZ+.77,0,'wood_mid',w=.2,t=.02); b.bh(Fr((cx+.2,0,0),Y,X),1.5,3.4,FZ+.05,.09,.03,.01,'wood_dark',.006); b.bh(Fr((cx+.2,0,0),Y,X),1.5,3.4,FZ+.735,.05,.03,.015,'wood_dark',.006)
-for y in(1.53,3.37): b.boards(Fr((0,y,0),X,Y*(1 if y>2 else -1)),cx-.2,cx+.19,FZ,FZ+.775,-.02,'wood_mid',w=.2,t=.02); b.beam((cx+.2,y,FZ),(cx+.2,y,FZ+.78),.06,.06,'wood_dark',.008)
-for i in range(4): b.bv(Fr((cx+.21,0,0),Y,X),1.95+i*.34,FZ+.1,FZ+.72,.03,.02,.01,'wood_dark',.004)
+cx=-2.02; b.box((cx,2.45,FZ+.80),(.46,1.95,.05),'wood_table',.012); b.boards(Fr((cx+.19,0,0),Y,X),1.55,3.35,FZ+.06,FZ+.77,0,'wood_table',w=.2,t=.02); b.bh(Fr((cx+.2,0,0),Y,X),1.5,3.4,FZ+.05,.09,.03,.01,'wood_table',.006); b.bh(Fr((cx+.2,0,0),Y,X),1.5,3.4,FZ+.735,.05,.03,.015,'wood_table',.006)
+for y in(1.53,3.37): b.boards(Fr((0,y,0),X,Y*(1 if y>2 else -1)),cx-.2,cx+.19,FZ,FZ+.775,-.02,'wood_table',w=.2,t=.02); b.beam((cx+.2,y,FZ),(cx+.2,y,FZ+.78),.06,.06,'wood_table',.008)
+for i in range(4): b.bv(Fr((cx+.21,0,0),Y,X),1.95+i*.34,FZ+.1,FZ+.72,.03,.02,.01,'wood_table',.004)
 zt=FZ+.826
 b.box((cx+.02,2.3,zt+.012),(.21,.30,.022),'fabric_navy',.004,.1); b.box((cx+.02,2.3,zt+.028),(.20,.285,.010),'plaster_white',.002,.1); b.text('宿帳',(cx+.02,2.3,zt+.0345),.07,'sign_text',(0,0,1),(-1,0,0))
 b.box((cx+.03,2.62,zt+.014),(.13,.09,.026),'charcoal',.006,.05); b.tube([(cx-.05,2.72,zt+.02),(cx+.14,2.74,zt+.02)],[.004,.005],'bamboo_dry',8); b.lathe((cx+.08,1.88,zt),[(0,.0),(.045,0),(.048,.006),(.042,.016),(.03,.035),(.01,.044),(.006,.05),(.009,.056),(0,.06)],'brass',28)
@@ -266,12 +266,12 @@ for i,ch in enumerate(names):
     if i in(3,): continue
     tl=R.uniform(-.05,.05); b.tube([KF.p(u-.008,z+.02,.05),KF.p(u,z+.055,.058),KF.p(u+.008,z+.02,.05)],.0017,'fabric_red',6); b.beam(KF.p(u+tl*.12,z-.13,.05),KF.p(u,z+.022,.05),.062,.011,'wood_light',.003,X,0); label(ch,KF.p(u+tl*.06,z-.05,.0565),.05,'sign_text',X); b.tube([KF.p(u+.02,z-.13,.052),KF.p(u+.022,z-.18,.052)],.003,'brass',8)
 # 帳場後棚：疊好的浴衣、手拭籃
-b.box((-3.12,3.55,FZ+.42),(.36,.70,.03),'wood_mid',.006); b.box((-3.12,3.55,FZ+.82),(.36,.70,.03),'wood_mid',.006); [b.box((-3.12,y,FZ+.42),(.36,.03,.84),'wood_mid',.006) for y in(3.21,3.89)]
+b.box((-3.12,3.55,FZ+.42),(.36,.70,.03),'wood_table',.006); b.box((-3.12,3.55,FZ+.82),(.36,.70,.03),'wood_table',.006); [b.box((-3.12,y,FZ+.42),(.36,.03,.84),'wood_table',.006) for y in(3.21,3.89)]
 folded((-3.12,3.39,FZ+.435),.27,.24,6,['fabric_navy','fabric_white'],.02,1); folded((-3.12,3.71,FZ+.435),.27,.24,5,['fabric_white','fabric_beige'],-.03,2); folded((-3.12,3.4,FZ+.835),.24,.20,4,['fabric_red','fabric_navy'],0,3); vase((-3.12,3.72,FZ+.835),.22,.07,'ceramic_brown'); folded((-3.12,3.55,FZ+.0),.28,.5,5,['fabric_white'],0,7)
 cushion((-2.6,2.35,FZ),.55,.55,.09,'fabric_green',.1,seed=9)
 pendant((0,1.15,2.5),.34,.30,2.95,'genkan_ceiling'); pendant((-2.45,2.1,2.45),.28,.26,2.95,'counter_ceiling'); pendant((1.9,3.2,2.52),.34,.30,2.95,'hall_ceiling')
 # 大廳右側：花台 + 大壺、掛畫、長凳
-b.box((2.75,3.72,FZ+.40),(.95,.36,.045),'wood_mid',.012); [b.beam((2.75+s*.40,3.72+t*.12,FZ),(2.75+s*.38,3.72+t*.11,FZ+.38),.05,.05,'wood_mid',.008) for s in(-1,1) for t in(-1,1)]; b.beam((2.4,3.72,FZ+.16),(3.1,3.72,FZ+.16),.03,.05,'wood_mid',.006)
+b.box((2.75,3.72,FZ+.40),(.95,.36,.045),'wood_table',.012); [b.beam((2.75+s*.40,3.72+t*.12,FZ),(2.75+s*.38,3.72+t*.11,FZ+.38),.05,.05,'wood_table',.008) for s in(-1,1) for t in(-1,1)]; b.beam((2.4,3.72,FZ+.16),(3.1,3.72,FZ+.16),.03,.05,'wood_table',.006)
 vase((2.55,3.72,FZ+.425),.38,.13,'ceramic_ash'); ikebana((2.55,3.72,FZ+.76),.52,21); vase((3.02,3.72,FZ+.425),.14,.07,'ceramic_blue',[(0,0),(.6,0),(1,.4),(1,.8),(.75,1),(.7,.97),(.9,.75),(0,.3)])
 def kakejiku(F,u,ztop,w,h,txt,size):
     """掛軸：布表裝、紙本、上下軸、風帶"""
@@ -287,15 +287,15 @@ kx,ky=2.74,1.14
 def futon(u,v):
     a,d=2*u-1,2*v-1; m=max(abs(a),abs(d)); x,y=a*.80,d*.80; r=(abs(a)**6+abs(d)**6)**(1/6); s=.80*r; ang=math.atan2(d,a); t=ns((s-.40)/.25); fo=nz(math.cos(ang)*3.2,math.sin(ang)*3.2,1.)*.5+nz(math.cos(ang)*7,math.sin(ang)*7,3.)*.3
     h=.355*(1-t)**1.0+.045*(1-ns((s-.72)/.10))+.012; h=max(.012,h*(1+.06*fo*t)); k=1+.11*fo*t; pull=1-.10*math.sin(t*math.pi); return Vector((kx+x*k*pull,ky+y*k*pull,FZ+h+.010*nz(x*7,y*7)*t))
-b.grid(futon,56,56,'fabric_red',(1.6,1.6),double=.02); rsweep(b,[(kx-.4,ky,FZ+.405),(kx+.4,ky,FZ+.405)],.80,.035,.006,'wood_mid'); b.box((kx,ky,FZ+.382),(.74,.74,.014),'fabric_beige',.004)
-b.lathe((kx-.02,ky+.05,FZ+.4225),[(0,.004),(.07,.004),(.075,0),(.08,0),(.13,.035),(.155,.055),(.15,.058),(.12,.036),(.07,.014),(0,.012)],'wood_mid',36); 
+b.grid(futon,56,56,'fabric_red',(1.6,1.6),double=.02); rsweep(b,[(kx-.4,ky,FZ+.405),(kx+.4,ky,FZ+.405)],.80,.035,.006,'wood_table'); b.box((kx,ky,FZ+.382),(.74,.74,.014),'fabric_beige',.004)
+b.lathe((kx-.02,ky+.05,FZ+.4225),[(0,.004),(.07,.004),(.075,0),(.08,0),(.13,.035),(.155,.055),(.15,.058),(.12,.036),(.07,.014),(0,.012)],'wood_table',36); 
 for dx,dy,dz in((-.05,.0,.012),(.05,.03,.012),(.0,-.06,.012),(.02,.02,.058),(-.045,.07,.014)): b.lathe((kx-.02+dx,ky+.05+dy,FZ+.4225+dz),[(0,.003),(.018,.002),(.032,.014),(.036,.027),(.030,.042),(.014,.05),(.004,.047),(0,.046)],'flower_red' if 0 else 'food',18,wob=.05)
 cup((kx+.25,ky-.2,FZ+.4225),.036,.07,'ceramic_green'); cup((kx-.26,ky+.24,FZ+.4225),.036,.07,'ceramic_ash'); [cushion((kx+dx,ky+dy,FZ+.012),.52,.52,.07,m,rt,seed=k+30) for k,(dx,dy,rt,m) in enumerate(((0,-.80,.05,'fabric_navy'),(0,.86,-.06,'fabric_navy')))]
 andon((3.30,.42,FZ),.24,.52,'andon_kotatsu')
 # ================================================ 囲炉裏間
 hx,hy=-.9,6.0
 for (p,q) in(((-1.52,-.61),(.62,-.61)),((-1.52+0,.61),(.62,.61))): pass
-for s in(-1,1): b.beam((hx-.62,hy+s*.56,FZ-.02),(hx+.62,hy+s*.56,FZ-.02),.12,.10,'wood_dark',.014,seg=.3); b.beam((hx+s*.56,hy-.50,FZ-.02),(hx+s*.56,hy+.50,FZ-.02),.12,.10,'wood_dark',.014,seg=.3)
+for s in(-1,1): b.beam((hx-.62,hy+s*.56,FZ-.02),(hx+.62,hy+s*.56,FZ-.02),.12,.10,'wood_table',.014,seg=.3); b.beam((hx+s*.56,hy-.50,FZ-.02),(hx+s*.56,hy+.50,FZ-.02),.12,.10,'wood_table',.014,seg=.3)
 for F_ in(Fr((hx,hy-.5,0),X,Y),Fr((hx,hy+.5,0),X,-Y),Fr((hx-.5,hy,0),Y,X),Fr((hx+.5,hy,0),Y,-X)): b.panel(F_,-.5,.5,.16,FZ-.05,0,'stone_cut',cell=.25)
 def ash(u,v):   # 灰：中央堆高托住炭，外圈用灰均し沿四邊耙出平行溝（溝距約 2.7 cm、深約 3 mm，四角斜接），溝有深淺、斷續和掉落的灰粒
     x,y=(u-.5),(v-.5); r=math.hypot(x,y); m=max(abs(x),abs(y)); base=.29+.030*math.exp(-((r-.20)/.085)**2)+.012*math.exp(-(r/.16)**2)+.008*nz(x*7,y*7)
@@ -341,11 +341,11 @@ def disk(u,z,r,dep,rings,m):   # 編織圓盤：同心圈+放射
 disk(4.95,1.70,.25,.13,9,'straw'); disk(5.36,1.76,.19,.035,7,'bamboo_dry'); disk(5.75,1.72,.23,.12,9,'straw')
 # 茶櫃（左牆 y6.75~7.85）
 TF=Fr((-3.32,0,0),Y,X); u0,u1=6.78,7.84; D=.42; H=1.72
-for u in(u0,(u0+u1)/2,u1): b.box(TF.p(u,FZ+H/2,D/2),(D,.028,H),'wood_dark',.005)
-for z in(.03,.50,.86,1.20,H): b.box(TF.p((u0+u1)/2,FZ+z,D/2),(D+(.05 if z==H else 0),u1-u0+(.08 if z==H else 0),.03),'wood_dark',.006)
-b.boards(TF,u0,u1,FZ,FZ+H,.0,'wood_dark',w=.18,t=.012)
+for u in(u0,(u0+u1)/2,u1): b.box(TF.p(u,FZ+H/2,D/2),(D,.028,H),'wood_table',.005)
+for z in(.03,.50,.86,1.20,H): b.box(TF.p((u0+u1)/2,FZ+z,D/2),(D+(.05 if z==H else 0),u1-u0+(.08 if z==H else 0),.03),'wood_table',.006)
+b.boards(TF,u0,u1,FZ,FZ+H,.0,'wood_table',w=.18,t=.012)
 for k in range(2):
-    a=u0+.02+k*(u1-u0)/2; c=a+(u1-u0)/2-.03; b.bh(TF,a,c,FZ+.265,.41,.018,D-.005,'wood_mid',.004); b.frame(TF,a+.03,c-.03,FZ+.10,FZ+.43,D+.006,.03,.012,'wood_dark'); b.lathe(TF.p(c-.05 if k==0 else a+.05,FZ+.27,D+.01),[(.014,0),(.016,.006),(.008,.014),(0,.015)],'iron',14,axis=X)
+    a=u0+.02+k*(u1-u0)/2; c=a+(u1-u0)/2-.03; b.bh(TF,a,c,FZ+.265,.41,.018,D-.005,'wood_table',.004); b.frame(TF,a+.03,c-.03,FZ+.10,FZ+.43,D+.006,.03,.012,'wood_table'); b.lathe(TF.p(c-.05 if k==0 else a+.05,FZ+.27,D+.01),[(.014,0),(.016,.006),(.008,.014),(0,.015)],'iron',14,axis=X)
 for z,items in((.515,3),(.875,5),(1.215,4)):
     for k in range(items):
         u=u0+.10+(u1-u0-.2)*k/(items-1); c=TF.p(u,FZ+z,D*R.uniform(.4,.65)); m=('ceramic_ash','ceramic_brown','ceramic_green','ceramic_blue','ceramic_white')[(k+int(z*10))%5]
@@ -389,7 +389,7 @@ TR=Fr((9.03,0,0),Y,-X); b.panel(TR,1.55,3.5,.55,2.97,0,'plaster',cell=.3); b.pan
 for y,n in((1.56,Y),(3.44,-Y),(3.56,Y),(5.10,-Y)): b.panel(Fr((0,y,0),X,n),8.2,9.04,.45,2.97,0,'plaster',cell=.3)
 b.box((8.62,3.5,1.7),(.80,.10,2.5),'plaster',.004) if False else None
 b.beam((8.21,1.55,.505),(8.21,3.46,.505),.09,.13,'lacquer_black',.010,seg=.4); 
-for i in range(4): b.beam((8.255+.195*(i+.5),1.56,.548),(8.255+.195*(i+.5),3.44,.548),.193,.03,'wood_mid',.002,seg=.4)
+for i in range(4): b.beam((8.255+.195*(i+.5),1.56,.548),(8.255+.195*(i+.5),3.44,.548),.193,.03,'wood_table',.002,seg=.4)
 pts=[(8.20,3.50,FZ+2.53*i/9) for i in range(10)]; b.tube([Vector(p)+Vector((.012*math.sin(i*1.1),.012*math.cos(i*1.7),0)) for i,p in enumerate(pts)],[.066,.064,.063,.061,.062,.06,.059,.058,.057,.056],'wood_light',22,noise_amp=.10)      # 床柱（磨丸太）
 b.beam((8.2,1.55,2.40),(8.2,3.46,2.40),.09,.11,'wood_mid',.007,seg=.4); b.panel(Fr((8.18,0,0),Y,-X),1.55,3.46,2.45,2.97,0,'plaster'); b.panel(Fr((8.22,0,0),Y,X),1.55,3.46,2.45,2.97,0,'plaster')
 b.beam((8.2,3.55,2.52),(8.2,5.1,2.52),.09,.10,'wood_mid',.007,seg=.4); b.panel(Fr((8.18,0,0),Y,-X),3.54,5.12,2.56,2.97,0,'plaster')
@@ -399,27 +399,27 @@ vase((8.72,3.02,.565),.24,.075,'ceramic_ash',[(0,0),(.7,0),(.74,.02),(.6,.3),(.4
 # 香爐
 c=Vector((8.66,1.98,.565)); b.box(c+Z*.007,(.17,.17,.012),'wood_dark',.003); b.lathe(c+Z*.014,[(0,.012),(.025,.012),(.03,.016),(.044,.03),(.048,.05),(.044,.066),(.05,.072),(.046,.074),(.03,.088),(.01,.096),(.012,.106),(0,.114)],'ceramic_green',30); [b.lathe(c+Vector((math.cos(a)*.028,math.sin(a)*.028,.014)),[(.004,0),(.007,.006),(.008,.016)],'ceramic_green',10) for a in(0,2.1,4.2)]
 # 違棚
-for (y0_,y1_,z) in((3.56,4.45,1.42),(4.25,5.10,1.66)): b.beam((8.84,y0_,z),(8.84,y1_,z),.36,.026,'wood_mid',.004,seg=.3)
-for y in(4.28,4.42): b.beam((8.70,y,1.43),(8.70,y,1.65),.018,.018,'wood_mid',.003,seg=0); b.beam((8.98,y,1.43),(8.98,y,1.65),.018,.018,'wood_mid',.003,seg=0)
+for (y0_,y1_,z) in((3.56,4.45,1.42),(4.25,5.10,1.66)): b.beam((8.84,y0_,z),(8.84,y1_,z),.36,.026,'wood_table',.004,seg=.3)
+for y in(4.28,4.42): b.beam((8.70,y,1.43),(8.70,y,1.65),.018,.018,'wood_table',.003,seg=0); b.beam((8.98,y,1.43),(8.98,y,1.65),.018,.018,'wood_table',.003,seg=0)
 b.beam((8.67,3.56,1.455),(8.67,3.585,1.455),.02,.05,'wood_mid',.004,seg=0); b.beam((8.67,5.075,1.695),(8.67,5.10,1.695),.02,.05,'wood_mid',.004,seg=0)
 for z0_,z1_,n in((.48,1.02,4),(2.02,2.42,4)):   # 地袋・天袋
-    b.beam((8.78,3.56,z1_+.015),(8.78,5.10,z1_+.015),.52,.032,'wood_mid',.005,seg=.4); b.beam((8.78,3.56,z0_-.01),(8.78,5.10,z0_-.01),.52,.03,'wood_mid',.005,seg=.4); Fd=Fr((8.55,0,0),Y,-X)
+    b.beam((8.78,3.56,z1_+.015),(8.78,5.10,z1_+.015),.52,.032,'wood_table',.005,seg=.4); b.beam((8.78,3.56,z0_-.01),(8.78,5.10,z0_-.01),.52,.03,'wood_table',.005,seg=.4); Fd=Fr((8.55,0,0),Y,-X)
     for i in range(n): w=1.53/n; fusuma(Fd,3.565+i*w,3.565+(i+1)*w,z0_+.006,z1_-.002,0 if i%2 else .02,3.565+i*w+(w-.05 if i%2==0 else .05)) if False else (b.panel(Fr(Fd.p(0,0,.0 if i%2 else .02),Fd.a,Fd.n),3.575+i*w,3.555+(i+1)*w,z0_+.02,z1_-.01,0,'screen_art'),[b.bv(Fd,u,z0_+.006,z1_,.016,.02,.0 if i%2 else .02,'lacquer_black',.003,0) for u in(3.573+i*w,3.557+(i+1)*w)],[b.bh(Fd,3.57+i*w,3.56+(i+1)*w,z,.014,.02,.0 if i%2 else .02,'lacquer_black',.003,0) for z in(z0_+.013,z1_-.007)],b.lathe(Fd.p(3.565+i*w+(w-.06 if i%2==0 else .06),(z0_+z1_)/2,(.0 if i%2 else .02)+.001),[(.016,0),(.015,.003),(.010,.001),(0,.0008)],'brass',18,axis=-X))
 cup((8.84,3.82,1.434),.058,.078,'ceramic_brown',tea=False); b.box((8.84,4.10,1.475),(.16,.24,.08),'lacquer_black',.008); b.box((8.84,4.10,1.526),(.165,.245,.022),'lacquer_black',.008); vase((8.86,4.82,1.674),.20,.055,'ceramic_blue'); [b.lathe((8.82,4.55,1.674+k*.018),[(0,0),(.04,0),(.07,.012),(.075,.018),(.07,.017),(.04,.006),(0,.005)],'lacquer_red',26) for k in range(4)]; folded((8.80,4.0,1.055),.26,.34,3,['fabric_navy','fabric_white'],math.pi/2,4); vase((8.82,4.8,1.055),.15,.10,'ceramic_ash',[(0,0),(.5,0),(.9,.3),(1,.6),(.8,.9),(.6,1),(.55,.97),(0,.6)])
 # 座卓 + 和室椅 + 茶具
 tx,ty=6.85,3.25; T_=FZ+.345
-rsweep(b,[(tx-.675,ty,T_-.017),(tx+.675,ty,T_-.017)],.85,.034,.006,'wood_mid',uvk=(.8,.6)); b.box((tx,ty,T_-.055),(1.16,.66,.045),'wood_dark',.006)
+rsweep(b,[(tx-.675,ty,T_-.017),(tx+.675,ty,T_-.017)],.85,.034,.006,'wood_table',uvk=(.8,.6)); b.box((tx,ty,T_-.055),(1.16,.66,.045),'wood_table',.006)
 for s in(-1,1):
-    for q in(-1,1): rsweep(b,[(tx+s*.56,ty+q*.33,FZ),(tx+s*.545,ty+q*.32,T_-.034)],.075,.075,.006,'wood_mid',(0,1,0))
-    b.beam((tx+s*.55,ty-.31,FZ+.10),(tx+s*.55,ty+.31,FZ+.10),.03,.05,'wood_mid',.006)
+    for q in(-1,1): rsweep(b,[(tx+s*.56,ty+q*.33,FZ),(tx+s*.545,ty+q*.32,T_-.034)],.075,.075,.006,'wood_table',(0,1,0))
+    b.beam((tx+s*.55,ty-.31,FZ+.10),(tx+s*.55,ty+.31,FZ+.10),.03,.05,'wood_table',.006)
 for x,y,f,m in((6.52,2.55,.06,'fabric_navy'),(7.20,2.52,-.05,'fabric_navy'),(6.50,3.98,math.pi+.05,'fabric_navy'),(7.22,4.0,math.pi-.10,'fabric_navy')): zaisu(x,y,f,cm=m)
 tray((tx-.02,ty+.02,T_),.40,.28,.06,'lacquer_red'); kyusu((tx-.10,ty+.04,T_+.012),.058,'ceramic_brown',-.6); cup((tx+.07,ty-.05,T_+.012),.034,.062,'ceramic_blue'); cup((tx+.13,ty+.05,T_+.012),.034,.062,'ceramic_blue'); b.lathe((tx+.03,ty+.09,T_+.012),[(0,0),(.034,0),(.036,.004),(.036,.075),(.033,.08),(.033,.082),(.037,.084),(.037,.105),(.034,.108),(0,.109)],'copper',28)
-for x,y in((6.45,3.05),(7.25,3.46)): b.lathe((x,y,T_),[(0,.003),(.03,0),(.052,.006),(.055,.009),(.05,.010),(.03,.006),(0,.006)],'wood_dark',28); cup((x,y,T_+.007),.036,.066,'ceramic_ash')
+for x,y in((6.45,3.05),(7.25,3.46)): b.lathe((x,y,T_),[(0,.003),(.03,0),(.052,.006),(.055,.009),(.05,.010),(.03,.006),(0,.006)],'wood_table',28); cup((x,y,T_+.007),.036,.066,'ceramic_ash')
 b.lathe((tx+.38,ty-.08,T_),[(0,.004),(.045,.004),(.05,0),(.055,0),(.09,.018),(.095,.026),(.09,.026),(.055,.012),(0,.010)],'ceramic_white',32)
 for dx,dy,m in((-.03,.01,'food'),(.03,.02,'flower_red'),(.0,-.035,'fabric_white')): b.lathe((tx+.38+dx,ty-.08+dy,T_+.011),[(0,0),(.018,.0),(.024,.008),(.023,.02),(.014,.028),(0,.030)],m if m!='fabric_white' else 'plaster_white',18,wob=.08)
 b.box((tx-.42,ty+.12,T_+.004),(.15,.21,.006),'plaster_white',.001,.15); b.text('ゆ',(tx-.42,ty+.12,T_+.0085),.07,'sign_text',(0,0,1),(0,-1,0))
 pendant((6.0,3.45,2.56),.46,.22,2.95,'washitsu_ceiling'); andon((7.82,1.92,FZ),.25,.58,'andon_washitsu'); andon((3.98,4.78,FZ),.24,.52,'andon_washitsu2')
-folded((4.02,4.35,FZ+.03),.34,.28,4,['fabric_navy','fabric_white'],.1,11); tray((4.02,4.35,FZ),.46,.36,.1,'wood_mid',.05); b.tube([(3.88,4.35,FZ+.15),(4.0,4.34,FZ+.158),(4.16,4.37,FZ+.15)],.008,'fabric_red',8)
+folded((4.02,4.35,FZ+.03),.34,.28,4,['fabric_navy','fabric_white'],.1,11); tray((4.02,4.35,FZ),.46,.36,.1,'wood_table',.05); b.tube([(3.88,4.35,FZ+.15),(4.0,4.34,FZ+.158),(4.16,4.37,FZ+.15)],.008,'fabric_red',8)
 # ================================================ 廣緣：籐椅、圓桌
 def rattan(x,y,f):
     M=Matrix.Translation((x,y,FZ))@Matrix.Rotation(f,4,'Z'); t=K(5); m='straw'; n=26
@@ -437,7 +437,7 @@ def rattan(x,y,f):
     for i in range(-12,13): u=i*.0205; l=math.sqrt(max(0,.265**2-u*u)); t.beam((u,-l,.362+(.002 if i%2 else 0)),(u,l,.362),.017,.003,m,.001,seg=.08); t.beam((-l,u,.364),(l,u,.364+(.002 if i%2 else 0)),.017,.003,m,.001,seg=.08)
     b.merge(t,M); cushion(M@Vector((0,0,.37)),.44,.44,.06,'fabric_beige',f+.1,seed=x,tassel=False)
 rattan(4.08,.82,-math.pi/2+.35); rattan(5.22,.80,math.pi/2-.25)
-b.lathe((4.66,.72,FZ+.50),[(0,-.012),(.25,-.012),(.262,-.004),(.265,.006),(.258,.014),(0,.014)],'wood_mid',48); [b.tube([(4.66+math.cos(a)*.19,.72+math.sin(a)*.19,FZ),(4.66+math.cos(a)*.13,.72+math.sin(a)*.13,FZ+.25),(4.66+math.cos(a)*.18,.72+math.sin(a)*.18,FZ+.49)],.013,'wood_mid',12) for a in(.5,2.07,3.64,5.21)]; b.lathe((4.66,.72,FZ+.24),[(.12,-.008),(.13,0),(.12,.008),(.11,0),(.12,-.008)],'wood_mid',30)
+b.lathe((4.66,.72,FZ+.50),[(0,-.012),(.25,-.012),(.262,-.004),(.265,.006),(.258,.014),(0,.014)],'wood_table',48); [b.tube([(4.66+math.cos(a)*.19,.72+math.sin(a)*.19,FZ),(4.66+math.cos(a)*.13,.72+math.sin(a)*.13,FZ+.25),(4.66+math.cos(a)*.18,.72+math.sin(a)*.18,FZ+.49)],.013,'wood_table',12) for a in(.5,2.07,3.64,5.21)]; b.lathe((4.66,.72,FZ+.24),[(.12,-.008),(.13,0),(.12,.008),(.11,0),(.12,-.008)],'wood_table',30)
 kyusu((4.62,.80,FZ+.514),.05,'ceramic_ash',2.5); cup((4.76,.66,FZ+.514),.034,.06,'ceramic_white'); cup((4.56,.62,FZ+.514),.034,.06,'ceramic_white')
 andon((9.50,1.29,FZ),.22,.48,'andon_hiroen'); vase((8.55,1.29,FZ),.36,.11,'ceramic_blue'); ikebana((8.55,1.29,FZ+.33),.42,33)
 pendant((8.6,.75,2.5),.28,.22,2.9,'hiroen_ceiling')

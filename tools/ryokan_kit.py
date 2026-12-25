@@ -77,7 +77,7 @@ class K(MB):
             c=u+ww/2; top=min(z1,ztop(c)) if ztop else z1; spans=[(z0,top)]
             for a,b,cc,d in openings:
                 if a<c<b: spans=[q for x,y in spans for q in((x,min(y,cc)),(max(x,d),y)) if q[1]-q[0]>.03]
-            mv=m if m!='wood_dark' or w<.1 else s.r.choices(('wood_dark','wood_black','wood_grey'),(.80,.14,.06))[0]   # 個別板子老化程度不同
+            mv=m; (m!='wood_dark' or w<.1) or s.r.random()   # 個別板子老化程度不同 → 改用每片的頂點色深淺（保留亂數序列）
             for x,y in spans: s.bv(F,c,x,y,ww-gap,t,off+t/2+s.r.uniform(-.002,.002),mv,.004,.4,.002)
             u+=ww
         for z in (batten or []):

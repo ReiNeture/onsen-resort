@@ -17,7 +17,7 @@ MATS={
  'hinoki':('bamboo',1.1,'#c79a62',1.6,(.35,.6),.8),         # 檜木（乾）
  'hinoki_wet':('bamboo',1.1,'#8d6233',1.7,(.08,.3),.7),     # 檜木（濕）
  'bamboo_green':('bamboo',.8,'#6f7040',1.2,(.3,.5),.4),
- 'bamboo_dry':('bamboo',.8,'#a58a55',1.3,(.35,.6),.5),
+ 'bamboo_dry':('bamboo',.8,'#a58a55',1.3,(.52,.80),.7),
  'bark':('cedar_bark',1.2,'#3b2c22',1.,(.7,1.),1.2),
  'bark_pine':('pine_bark',1.2,'#4a372b',1.,(.7,1.),1.3),
  'stone_dark':('rockface',1.1,'#5a534b',1.1,(.45,.9),1.2),    # 天然巨岩（乾）
@@ -70,6 +70,36 @@ MATS={
  'food':(None,1,'#c9a36a',0,(.4,.6),0),
  'soil':('rock',1.,'#2c2620',1.,(.6,1.),1.),
 }
+# 掃描材質（保留掃描原色）：name:(貼圖前綴, (U,V) 一格幾公尺, 色調乘數, 粗糙度(加,乘), 法線強度)。顏色 = 貼圖 × 色調 × 頂點色。
+# 名稱同時留在 MATS 的（wood_*、stone_* …）以這張表為準；scan_* 是掃描岩石，UV 用模型自己的，不換算公尺。
+ROCKS={'boulder_01':(.92,.98,1.08),'namaqualand_boulder_03':(.80,.92,1.18),'namaqualand_boulder_04':(.78,.92,1.18),'namaqualand_boulder_05':(.50,.53,.60),'namaqualand_boulder_06':(.80,.94,1.20),
+ 'rock_07':(.84,.90,1.0),'rock_09':(1.25,1.38,1.60),'rock_moss_set_01':(1.05,1.08,1.25),'rock_moss_set_02':(1.12,1.08,1.12),'stone_01':(.62,.74,.86),'namaqualand_stones_01':(.66,.68,.72)}
+SCAN={
+ 'wood_black':('wood_beam',(1.1,1.1),(1.,.96,.92),(0,1.),1.),      # 梁柱：深色老木
+ 'wood_dark':('wood_wall',(1.3,1.3),(1.25,1.10,.95),(0,1.),1.),    # 外牆板、格柵
+ 'wood_mid':('wood_post',(1.,1.),(1.55,1.40,1.25),(0,1.),.9),      # 室內柱、長押、門框
+ 'wood_floor':('wood_floor',(1.3,1.3),(.62,.56,.50),(0,1.),.55),  # 室內地板、樓梯
+ 'wood_table':('wood_table',(1.,1.),(.92,1.20,1.75),(.08,1.),.7),   # 桌面與家具
+ 'wood_light':('wood_pale',(1.6,.8),(.66,.60,.55),(0,1.),.8),      # 障子框、較新的杉木
+ 'wood_grey':('wood_old',(1.1,1.1),(.52,.53,.54),(.05,1.),1.1),    # 戶外風化木：橋、門、籬
+ 'hinoki':('hinoki',(1.89,1.89),(1.02,1.02,1.04),(0,1.),1.),       # 檜木；貼圖有板縫，V 一律落在單一片木板內（見 hboard）
+ 'stone_dark':('rock_a',(1.5,1.5),(1.5,1.45,1.42),(0,1.),1.1),     # 沒有掃描 UV 的岩體
+ 'stone_wet':('rock_b',(1.3,1.3),(.85,.83,.80),(0,1.),1.1),        # 池壁襯底
+ 'stone_face':('rockface',(1.2,1.2),(.42,.42,.42),(0,1.),1.),      # 襯背、橋台
+ 'stone_cut':('granite_cut',(.36,.36),(.52,.515,.50),(.08,1.),1.),  # 石燈籠、石座：花崗岩
+ 'stone_floor':('rock_b',(1.6,1.6),(.95,.93,.90),(-.12,1.),.8),    # 玄關石板
+}
+# 陶瓷：手拉坏的橫紋陶土、灰釉、藍釉、白釉。粗糙度整體墊高，不再像塑膠或鏡面
+SCAN.update(ceramic_brown=('cer_clay',(.32,.32),(.36,.255,.195),(.02,.95),.9),ceramic_ash=('cer_ash',(.35,.35),(.72,.86,1.),(.08,1.),1.),ceramic_blue=('cer_blue',(.30,.30),(.95,.80,.82),(.20,1.2),1.),ceramic_green=('cer_white',(.30,.30),(.115,.20,.145),(.22,1.4),1.1),ceramic_white=('cer_white',(.35,.35),(.66,.62,.54),(.22,1.2),1.))
+MOSS={'rock_moss_set_01':range(1,7),'rock_moss_set_02':range(7,14)}      # 一組多顆共用一張圖 → 每顆裁成自己的一張，解析度才夠近看
+for _k,_t in ROCKS.items():
+    for _n in([f'{_k}_rock{_i:02d}' for _i in MOSS[_k]] if _k in MOSS else [_k]): SCAN['scan_'+_n]=('scan_'+_n,(1,1),_t,(0,1.),1.)
+LEAF=dict(leaf_fir=('leaf_fir',(.74,.82,.74),.78,1.),leaf_pine=('leaf_pine',(.92,1.0,.88),.74,1.),leaf_shrub=('leaf_shrub',(.46,.56,.42),.46,1.),snow_fir=('snow_fir',(1,1,1),.92,0),snow_pine=('snow_pine',(1,1,1),.92,0),snow_shrub=('snow_shrub',(1,1,1),.92,0))   # 透明卡片：<tex>_d.png（RGBA）
+def scan_uv(name,uv):
+    """name='素材|物件' → (材質名, UV)。苔石組是 3×3 格的共用貼圖，換算成單格。"""
+    a,o=name.split('|')
+    if a not in MOSS: return 'scan_'+a,uv
+    return 'scan_'+o,uv*3-np.floor(uv.reshape(-1,2).mean(0)*3)
 def hexlin(h):
     v=[int(h[i:i+2],16)/255 for i in(1,3,5)]; return tuple(c/12.92 if c<=.04045 else((c+.055)/1.055)**2.4 for c in v)
 _avg={}
@@ -80,13 +110,21 @@ def tex_avg(prefix):
         a=np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4); _avg[prefix]=tuple(np.maximum(a.reshape(-1,3).mean(0),.004))
     return _avg[prefix]
 def dump_materials():
-    out={k:dict(tex=v[0],size=v[1],color=hexlin(v[2]),contrast=v[3],rough=v[4],nrm=v[5],avg=tex_avg(v[0]) if v[0] else None) for k,v in MATS.items()}
+    out={k:dict(tex=v[0],size=v[1],color=hexlin(v[2]),contrast=v[3],rough=v[4],nrm=v[5],avg=tex_avg(v[0]) if v[0] else None) for k,v in MATS.items() if k not in SCAN}
+    out.update({k:dict(leaf=1 if k[0]=='l' else 2,tex=v[0],tint=v[1],rough=v[2],nrm=v[3]) for k,v in LEAF.items()})
+    out.update({k:dict(scan=1,tex=v[0],size=v[1],tint=v[2],rough=v[3],nrm=v[4]) for k,v in SCAN.items()})
     json.dump(out,open(ROOT+'/public/data/materials.json','w'),indent=0)
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 def mat(name):
     m=bpy.data.materials.get(name)
     if m: return m
+    if name in LEAF:
+        m=bpy.data.materials.new(name); m.use_nodes=True; N=m.node_tree.nodes; b=N.get('Principled BSDF'); t=N.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(f'{ROOT}/public/tex/{LEAF[name][0]}_d.png',check_existing=True); mu=N.new('ShaderNodeVectorMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=LEAF[name][1]; m.node_tree.links.new(t.outputs[0],mu.inputs[0]); m.node_tree.links.new(mu.outputs[0],b.inputs['Base Color']); m.node_tree.links.new(t.outputs[1],b.inputs['Alpha']); b.inputs['Roughness'].default_value=LEAF[name][2]; return m
+    if name in SCAN:
+        pre,size,tint,(ra,rb),ns=SCAN[name]; m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; N=nt.nodes; Lk=nt.links.new; b=N.get('Principled BSDF'); uv=N.new('ShaderNodeUVMap'); mp=N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1/size[0],1/size[1],1); Lk(uv.outputs[0],mp.inputs[0])
+        def im(s,data): t=N.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(f'{ROOT}/public/tex/{pre}_{s}.jpg',check_existing=True); t.image.colorspace_settings.name='Non-Color' if data else 'sRGB'; Lk(mp.outputs[0],t.inputs[0]); return t
+        mu=N.new('ShaderNodeVectorMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=tint; Lk(im('d',False).outputs[0],mu.inputs[0]); Lk(mu.outputs[0],b.inputs['Base Color']); sp=N.new('ShaderNodeSeparateColor'); Lk(im('a',True).outputs[0],sp.inputs[0]); Lk(sp.outputs[1],b.inputs['Roughness']); nm=N.new('ShaderNodeNormalMap'); nm.inputs[0].default_value=ns; Lk(im('n',True).outputs[0],nm.inputs[1]); Lk(nm.outputs[0],b.inputs['Normal']); return m
     assert name in MATS, f'材質 {name} 不在 MATS'
     pre,size,col,con,(r0,r1),ns=MATS[name]; m=bpy.data.materials.new(name); m.use_nodes=True
     nt=m.node_tree; N=nt.nodes; Lk=nt.links.new; b=N.get('Principled BSDF'); c=hexlin(col)
@@ -109,13 +147,65 @@ def mat(name):
         s=N.new('ShaderNodeSeparateColor'); Lk(img('a',True).outputs[0],s.inputs[0]); mr=N.new('ShaderNodeMapRange'); mr.inputs[3].default_value=r0; mr.inputs[4].default_value=r1; Lk(s.outputs[1],mr.inputs[0]); Lk(mr.outputs[0],b.inputs['Roughness'])
         nm=N.new('ShaderNodeNormalMap'); nm.inputs[0].default_value=ns; Lk(img('n',True).outputs[0],nm.inputs[1]); Lk(nm.outputs[0],b.inputs['Normal'])
     return m
+# ---------------------------------------------------------------- 頂點色 Col（匯出成 COLOR_0）：rgb=顏色乘數（≤1）、a=乾燥度（1 乾、0 濕亮）
+def vnoise(P,f=1.,seed=0):
+    """平滑雜訊，P(n,3)，約 -1~1。"""
+    from scipy import ndimage as nd
+    if 'vn' not in _avg: a=nd.gaussian_filter(np.random.default_rng(5).standard_normal((48,48,48)),.8,mode='wrap'); _avg['vn']=(a/a.std()*.45).astype(np.float32)
+    return nd.map_coordinates(_avg['vn'],(np.asarray(P,float)*f+seed*7.31).T%48,order=1,mode='grid-wrap')
+def sstep(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+def getcol(me):
+    c=np.ones((len(me.vertices),4),np.float32); a=me.color_attributes.get('Col')
+    if a: q=np.empty(len(me.vertices)*4,np.float32); a.data.foreach_get('color',q); c=q.reshape(-1,4)
+    return c
+def setcol(me,c):
+    a=me.color_attributes.get('Col') or me.color_attributes.new(name='Col',type='FLOAT_COLOR',domain='POINT'); a.data.foreach_set('color',np.clip(c,0,1).astype(np.float32).ravel()); me.color_attributes.active_color=a; me.color_attributes.render_color_index=0
+def coords(o):
+    v=np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get('co',v); v=v.reshape(-1,3); M=np.array(o.matrix_world); return v@M[:3,:3].T+M[:3,3]
+def paint(o,mul=None,wet=None,dark=.42):
+    """mul(n,3) 或 (n,) 乘到顏色；wet(n,) 0~1：變暗並降低粗糙度。"""
+    c=getcol(o.data)
+    if mul is not None: c[:,:3]*=np.asarray(mul,np.float32).reshape(len(c),-1)
+    if wet is not None: w=np.clip(wet,0,1); c[:,:3]*=(1-dark*w)[:,None]; c[:,3]=np.minimum(c[:,3],1-w)
+    setcol(o.data,c)
+def detail_uv(o):
+    """第二組 UV：方塊投影、單位公尺，給岩石的細節貼圖用（Unity 對應 Detail Map 的 UV1）。掃描石被不等比縮放後第一組 UV 會拉長，細節層不受影響。"""
+    me=o.data; n=len(me.polygons); no=np.empty(n*3,np.float32); me.polygons.foreach_get('normal',no); k=np.abs(no.reshape(-1,3)).argmax(1); lt=np.empty(n,np.int32); me.polygons.foreach_get('loop_total',lt); vi=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',vi); A=np.array([(1,2),(0,2),(0,1)])[np.repeat(k,lt)]; p=coords(o)[vi]; uv=np.take_along_axis(p,A,1)
+    a=me.uv_layers.active; l=me.uv_layers.get('Detail') or me.uv_layers.new(name='Detail'); l.data.foreach_set('uv',uv.astype(np.float32).ravel()); me.uv_layers.active=a or me.uv_layers[0]
+def level_col(objs):
+    """合併前：只要同組有一個帶頂點色，其他都補白，否則 join 會填成黑色。"""
+    if any(o.data.color_attributes.get('Col') for o in objs):
+        for o in objs:
+            if not o.data.color_attributes.get('Col'): setcol(o.data,getcol(o.data))
+def sdist(p,poly):
+    """p (N,2) 到多邊形的帶號距離，外部為正。"""
+    p=np.asarray(p,float).reshape(-1,2); poly=np.asarray(poly,float); b=np.roll(poly,-1,0); D=np.full(len(p),1e9); ins=np.zeros(len(p),bool)
+    for q0,q1 in zip(poly,b):
+        e=q1-q0; w=p-q0; t=np.clip((w@e)/(e@e+1e-12),0,1); D=np.minimum(D,np.hypot(*(w-t[:,None]*e).T)); c=((q0[1]>p[:,1])!=(q1[1]>p[:,1]))&(p[:,0]<(q1[0]-q0[0])*(p[:,1]-q0[1])/(q1[1]-q0[1]+1e-12)+q0[0]); ins^=c
+    return np.where(ins,-D,D)
+def rocklib():
+    """build_onsen.library() 產生的掃描岩石庫：回傳 fn(i,lod)->(v,f,uv(面,3,2),材質名)"""
+    z=np.load(ROOT+'/tools/raw/rocklib5.npz'); nm=[str(q) for q in z['names']]
+    def get(i,l): mt,u=scan_uv(nm[i],z[f'{i}_{l}_u']); return z[f'{i}_{l}_v'].copy(),z[f'{i}_{l}_f'].copy(),u,mt
+    return get
+# 檜木貼圖（hinoki_planks，1.89 m 內 13 片板）：把 V 限制在單一片板內，貼圖的板縫不會出現在模型的木板上
+HB=1.89/13; HIN=HB-.016
+def hboard(r,w=0.):
+    """隨機挑一片貼圖木板，回傳寬 w 的起始 V。"""
+    return r.randrange(13)*HB+.008+r.random()*max(0.,HIN-w)
 # ---------------------------------------------------------------- 幾何累積器：大量小零件全部塞進每材質一個 mesh
 class MB:
     """mb=MB(seed); mb.beam(...); objs=mb.build('name')"""
-    def __init__(s,seed=1): s.d={}; s.r=random.Random(seed)
-    def _b(s,m): return s.d.setdefault(m,dict(v=[],n=[],uv=[],f=[]))
-    def raw(s,m,verts,normals,uvs,faces):
-        b=s._b(m); o=len(b['v']); b['v']+=[tuple(p) for p in verts]; b['n']+=[tuple(p) for p in normals]; b['uv']+=[tuple(p) for p in uvs]; b['f']+=[tuple(i+o for i in f) for f in faces]
+    def __init__(s,seed=1): s.d={}; s.r=random.Random(seed); s.rc=random.Random(seed*31+7)   # rc 只給顏色/貼圖錯位用，不影響造形的亂數序列
+    def _b(s,m): return s.d.setdefault(m,dict(v=[],n=[],uv=[],f=[],c=[]))
+    def tone(s,m):
+        """每根木料一個色調：同一批木頭也有深有淺。"""
+        k={'wood_dark':(.62,1.),'hinoki':(.84,1.),'wood_grey':(.70,1.)}.get(m,(.76,1.)); k=s.rc.uniform(*k); w=s.rc.uniform(-.045,.045); return (min(1,k*(1+w)),k,min(1,k*(1-w)),1.)
+    def raw(s,m,verts,normals,uvs,faces,c=None,fit=False):
+        """c=單一頂點色或每點一色。檜木的 UV 若沒有先對準木板（fit），在這裡折返到單一片木板內。"""
+        if m=='hinoki' and not fit: v0=hboard(s.rc,HIN); uvs=[(p[0],v0+HIN-abs((p[1]%(2*HIN))-HIN)) for p in uvs]
+        if c is None and m[:4] in('wood','hino'): c=s.tone(m)
+        verts=list(verts); b=s._b(m); o=len(b['v']); b['c']+=c if isinstance(c,list) else [c or (1.,1.,1.,1.)]*len(verts); b['v']+=[tuple(p) for p in verts]; b['n']+=[tuple(p) for p in normals]; b['uv']+=[tuple(p) for p in uvs]; b['f']+=[tuple(i+o for i in f) for f in faces]
     def beam(s,p0,p1,w,h,m,bevel=.006,up=(0,0,1),seg=.4,warp=0.,taper=1.,roll=0.):
         """p0->p1 的方料：w=寬(側向) h=高(up 向)。倒角、端面、沿長度分段、微彎(warp 公尺)。"""
         p0,p1=Vector(p0),Vector(p1); ax=p1-p0; L=ax.length
@@ -142,7 +232,25 @@ class MB:
             for i in range(8):
                 i2=(i+1)%8; f=(base+i,o+i,o+i2,base+i+1); F.append(f if end==0 else f[::-1])
             f=tuple(o+i for i in range(8)); F.append(f[::-1] if end==0 else f)
-        s.raw(m,V,N,U,[f[::-1] for f in F])
+        if m[:4]=='wood':    # 端面：U 壓縮，看起來是年輪的平行弧線而不是拉長的木紋
+            for i in range(len(V)-16,len(V)): U[i]=(u0+(U[i][0]-u0)*.08,U[i][1])
+        if m!='hinoki': s.raw(m,V,N,U,[f[::-1] for f in F]); return
+        # 檜木：四個面各自對到貼圖裡一片木板的內側；比貼圖木板寬的料等比放大木紋
+        k=max(1.,(max(w,h)+.002)/HIN); V2=[];N2=[];U2=[];F2=[]; ub=s.rc.random()*1.89; bd=s.rc.randrange(13)*HB+.008
+        for q in range(4):
+            wd=per[2*q+2]-per[2*q]; vo=bd+s.rc.random()*max(0.,HIN-wd/k); o=len(V2); uo=ub+(q%2)*s.rc.random()
+            for j,t in enumerate(ts):
+                for i in range(3): e=j*9+2*q+i; V2.append(V[e]); N2.append(N[e]); U2.append((uo+t/k,vo+(per[2*q+i]-per[2*q])/k))
+            for j in range(n):
+                for i in range(2): e=o+j*3+i; F2.append((e+3,e+4,e+1,e))
+        o9=9*len(ts); o=len(V2); V2+=V[o9:]; N2+=N[o9:]; U2+=[(ub+(x[0]-u0)*.08,bd+HIN/2+(x[1]-v0)/k) for x in U[o9:]]
+        for e,(j,) in enumerate(((0,),(n,))):      # 端面與倒角
+            c0=o+8*e; rg=[]
+            for i in range(9): q=min(i//2,3); rg.append(q*(len(ts)*3)+j*3+(i-2*q))
+            o3=len(V2); V2+=[V2[g] for g in rg]; N2+=[N2[g] for g in rg]; U2+=[(ub+.01,bd+HIN/2+(V[o9+8*e+(i%8)]-(p0 if e==0 else p1)).dot(up)/k) for i in range(9)]
+            for i in range(8): f=(o3+i,c0+i,c0+(i+1)%8,o3+i+1); F2.append(f[::-1] if e==0 else f)
+            f=tuple(c0+i for i in range(8)); F2.append(f if e==0 else f[::-1])
+        s.raw(m,V2,N2,U2,F2,None,True)
     def box(s,c,size,m,bevel=.006,rotz=0.,seg=.4,warp=0.):
         """中心 c，size=(x,y,z)；木紋自動沿最長邊。"""
         x,y,z=size; c=Vector(c); R=Matrix.Rotation(rotz,3,'Z'); k=max(range(3),key=lambda i:size[i])
@@ -217,11 +325,11 @@ class MB:
             bpy.data.objects.remove(o)
     def add_obj(s,o,m=None):
         """把一般 Blender 物件（會套用 modifier）併進來；沒有 UV 時自動用箱型投影。"""
-        dg=bpy.context.evaluated_depsgraph_get(); dg.update(); e=o.evaluated_get(dg); me=e.to_mesh(); M=o.matrix_world; NM=M.to_3x3().inverted_safe().transposed(); me.calc_loop_triangles(); uvl=me.uv_layers.active; cn=me.corner_normals
+        dg=bpy.context.evaluated_depsgraph_get(); dg.update(); e=o.evaluated_get(dg); me=e.to_mesh(); M=o.matrix_world; NM=M.to_3x3().inverted_safe().transposed(); me.calc_loop_triangles(); uvl=me.uv_layers.active; cn=me.corner_normals; col=getcol(me)
         for t in me.loop_triangles:
             mm=m or (me.materials[t.material_index].name if me.materials and me.materials[t.material_index] else 'stone_dark'); b=s._b(mm); o_=len(b['v'])
             for vi,li in zip(t.vertices,t.loops):
-                p=M@me.vertices[vi].co; n=(NM@cn[li].vector).normalized(); b['v'].append(tuple(p)); b['n'].append(tuple(n)); fnn=t.normal
+                p=M@me.vertices[vi].co; n=(NM@cn[li].vector).normalized(); b['v'].append(tuple(p)); b['n'].append(tuple(n)); b['c'].append(tuple(map(float,col[vi]))); fnn=t.normal
                 if uvl: u=uvl.data[li].uv; b['uv'].append((u[0],u[1]))
                 else:
                     a=[abs(x) for x in fnn]; k=a.index(max(a)); q=me.vertices[vi].co; b['uv'].append([(q.y,q.z),(q.x,q.z),(q.x,q.y)][k])
@@ -230,12 +338,13 @@ class MB:
     def merge(s,other,M=None):
         """把另一個 MB 以 4x4 矩陣 M 複製進來（同一零件多次擺放）。"""
         M=M or Matrix(); R=M.to_3x3().inverted_safe().transposed()
-        for m,b in other.d.items(): s.raw(m,[M@Vector(v) for v in b['v']],[(R@Vector(n)).normalized() for n in b['n']],b['uv'],b['f'])
+        for m,b in other.d.items(): s.raw(m,[M@Vector(v) for v in b['v']],[(R@Vector(n)).normalized() for n in b['n']],b['uv'],b['f'],list(b['c']),True)
     def build(s,name):
         out=[]
         for m,b in s.d.items():
             me=bpy.data.meshes.new(f'{name}__{m}'); me.from_pydata(b['v'],[],b['f']); uv=me.uv_layers.new(name='UVMap'); idx=np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',idx); uv.data.foreach_set('uv',np.asarray(b['uv'],dtype=np.float32)[idx].ravel())
-            me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.normals_split_custom_set_from_vertices(b['n']); me.materials.append(mat(m)); o=bpy.data.objects.new(f'{name}__{m}',me); bpy.context.scene.collection.objects.link(o); out.append(o)
+            me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.normals_split_custom_set_from_vertices(b['n']); me.materials.append(mat(m)); o=bpy.data.objects.new(f'{name}__{m}',me); bpy.context.scene.collection.objects.link(o); out.append(o); cc=np.asarray(b['c'],np.float32)
+            if len(cc) and cc.min()<.999: setcol(me,cc)
         return out
 # ---------------------------------------------------------------- 有機形狀
 def rock(seed,size=(1,.8,.6),detail=5,flat_top=0.,chips=15,mat_name='stone_dark',strata=.0):
@@ -331,7 +440,7 @@ def export(name,objs=None):
     objs=[o for o in(objs or bpy.context.scene.objects) if o.type=='MESH']; bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     os.makedirs(ROOT+'/public/models',exist_ok=True); p=f'{ROOT}/public/models/{name}.glb'
-    bpy.ops.export_scene.gltf(filepath=p,export_format='GLB',use_selection=True,export_materials='PLACEHOLDER' if False else 'EXPORT',export_image_format='NONE',export_apply=True,export_yup=True,export_animations=False)
+    bpy.ops.export_scene.gltf(filepath=p,export_format='GLB',use_selection=True,export_materials='PLACEHOLDER' if False else 'EXPORT',export_image_format='NONE',export_apply=True,export_yup=True,export_animations=False,export_vertex_color='ACTIVE')
     print('EXPORT',name,sum(len(o.data.polygons) for o in objs),'faces',os.path.getsize(p)//1024,'KB')
 class GpuLock:
     """全專案共用：同一時間只有一個程式能用 GPU 算圖。"""
